@@ -14,6 +14,7 @@ test('all sourced distances and derived lengths are consistent and parity-equiva
     .filter(row => row.active !== false && !exclusions.has(row.id));
   const sourcedPairs = sources.map(row => oddPartner(row.n, row.d));
   for (const [n, d] of data.products) sourcedPairs.push({ n, d });
+  for (const [n, d] of data.constructions) sourcedPairs.push({ n, d });
   function checkPair(n, d) {
     if (n === 0) {
       assert(!engine.calculate(1, 2).conflict);
@@ -53,8 +54,8 @@ test('parity closure works with every combination of enabled sources', () => {
 });
 
 test('an improving tensor product credits both factors and its parity derivation', () => {
-  const engine = createEngine(data);
-  const prior = createEngine({ ...data, products: [] });
+  const engine = createEngine({ ...data, constructions: [] });
+  const prior = createEngine({ ...data, constructions: [], products: [] });
   const result = engine.calculate(512, 64);
   assert.equal(result.L, 2n ** 139n);
   assert(result.L > prior.calculate(512, 64).L);
@@ -77,7 +78,7 @@ test('an improving tensor product credits both factors and its parity derivation
 });
 
 test('the released table displays multi-factor and nonlinear construction witnesses', () => {
-  const engine = createEngine(data);
+  const engine = createEngine({ ...data, constructions: [] });
   const formatter = createFormatters(data);
   const winner = (n, d) => engine.calculate(n, d).cs.find(claim => claim.source === 'X');
   const tripleProduct = createEngine({ ...data, grassl: [], litsyn: [], brouwer: [],
@@ -100,6 +101,25 @@ test('the released table displays multi-factor and nonlinear construction witnes
   const rankClaim = rankOne.calculate(9, 4).cs.find(claim => claim.source === 'X');
   assert.equal(rankClaim.lower, 5n);
   assert(formatter.displayClaim(rankClaim).includes('Rank-one tensor product'));
+});
+
+test('standard constructions improve the table with reusable and filterable evidence', () => {
+  const engine = createEngine(data);
+  const prior = createEngine({ ...data, constructions: [] });
+  const result = engine.calculate(32, 3);
+  const claim = result.cs.find(item => item.source === 'D');
+  assert.equal(result.L, 100663296n);
+  assert.equal(prior.calculate(32, 3).L, 89128960n);
+  assert.deepEqual(claim.parents, [[16, 2, '32768'], [16, 3, '3072']]);
+  const markup = createFormatters(data).displayClaim(claim);
+  assert(markup.includes('Plotkin (u, u + v) construction'));
+  assert(markup.includes('#A-16-2') && markup.includes('#A-16-3'));
+  assert.equal(engine.calculate(33, 4).L, result.L);
+  assert(!engine.calculate(32, 3, { theorems: false, brouwer: false, litsyn: false, grassl: false })
+    .cs.some(item => item.source === 'D'));
+  for (const method of ['gilbert', 'puncturing', 'shortening', 'direct-sum', 'plotkin']) {
+    assert(data.constructions.some(row => row[3] === method), `missing ${method}`);
+  }
 });
 
 test('Grassl supports the lower bound on both sides of parity and credits the construction', () => {

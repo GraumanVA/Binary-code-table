@@ -4,6 +4,8 @@
   const math = root.AtlasMath || require('./math.js');
   const imports = { litsyn: true, brouwer: true, grassl: true, literature: true };
   const factorSources = { L: 1, B: 2, G: 4, T: 8 };
+  const constructionRules = { gilbert: 'Gilbert bound', puncturing: 'Puncturing', shortening: 'Shortening',
+    'direct-sum': 'Direct sum', plotkin: 'Plotkin (u, u + v) construction' };
 
   function grasslEnabled(settings) {
     return settings.grassl ?? (settings.literature !== false);
@@ -26,6 +28,15 @@
     const brouwer = new Map(data.brouwer.map(row => [`${row.n},${row.d}`, row]));
     const grassl = new Map((data.grassl || []).map(row => [`${row.n},${row.d}`, row]));
     const products = new Map();
+    const constructions = new Map();
+    for (const [n, d, value, method, originN, originD, parents] of data.constructions || []) {
+      const key = `${n},${d}`;
+      if (!constructions.has(key)) constructions.set(key, []);
+      constructions.get(key).push({ lower: BigInt(value), method, originN, originD, parents });
+    }
+    for (const candidates of constructions.values()) {
+      candidates.sort((a, b) => a.lower > b.lower ? -1 : a.lower < b.lower ? 1 : 0);
+    }
     const factorList = data.product_factors || [];
     function sourceMask(trace) {
       if (Number.isInteger(trace)) return factorSources[factorList[trace].source];
@@ -127,7 +138,7 @@
       return index;
     }
 
-    function calculate(n, d, settings = { litsyn: true, brouwer: true, literature: true, theorems: true }) {
+    function calculate(n, d, settings = { litsyn: true, brouwer: true, literature: true, theorems: true }, derived = true) {
       const valid = Number.isInteger(n) && Number.isInteger(d) && n >= 1 && d >= 1 && n <= 512 && d <= 512;
       const cs = valid ? directCandidates(n, d, settings) : [];
       let L = null, U = null;
@@ -167,6 +178,17 @@
         if (product) {
           cs.push({ source: 'X', n, d, lower: L, upper: null, kind: product.kind,
             k: product.kind === 'tensor' ? product.value : undefined, trace: resolveTrace(product.trace) });
+        }
+        if (derived) {
+          for (const candidate of constructions.get(`${pair.n},${pair.d}`) || []) {
+            if (L != null && candidate.lower <= L) break;
+            if (candidate.method === 'gilbert' && !settings.theorems) continue;
+            const supported = candidate.parents.every(([a, b, size]) => calculate(a, b, settings, false).L >= BigInt(size));
+            if (!supported) continue;
+            L = candidate.lower;
+            cs.push({ source: 'D', n, d, upper: null, rule: constructionRules[candidate.method], ...candidate });
+            break;
+          }
         }
       }
       const conflict = L != null && U != null && L > U;

@@ -29,7 +29,7 @@ test('external HTML contains no dataset and its data files reproduce the portabl
   assert(page.length < 15000);
   const data = await loadDataset('https://bounds.example/data/manifest.json', diskFetch());
   const portable = mount();
-  for (const key of ['metadata', 'litsyn', 'brouwer', 'grassl', 'products', 'product_factors', 'product_witnesses',
+  for (const key of ['metadata', 'litsyn', 'brouwer', 'grassl', 'products', 'product_factors', 'product_witnesses', 'constructions',
     'literature_claims', 'citation_metadata', 'bound_references']) {
     assert.deepEqual(data[key], portable.data[key]);
   }

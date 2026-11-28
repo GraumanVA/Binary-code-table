@@ -4,6 +4,7 @@ from pathlib import Path
 from math import prod
 
 from .claims import existing_bounds, odd_pair
+from .math import hamming_volumes
 
 
 MAX_PARAMETER = 512
@@ -75,12 +76,52 @@ def validate_products(dataset):
     return pairs
 
 
+def validate_constructions(dataset):
+    baseline = existing_bounds(dict(dataset, constructions=[]))
+    pairs = set()
+    for n, d, value, method, length, distance, parents in dataset.get('constructions', []):
+        if (not (1 <= d <= n <= MAX_PARAMETER and d % 2 and 1 <= distance <= length <= MAX_PARAMETER)
+                or odd_pair(length, distance) != (n, d)):
+            raise ValueError(f'Invalid {method} target A({n},{d})')
+        size = int(value)
+        if any(not 1 <= b <= a <= MAX_PARAMETER or not 2 <= int(bound) <= baseline(a, b, include_upper=False)[0]
+               for a, b, bound in parents):
+            raise ValueError(f'Unsupported {method} parent at A({n},{d})')
+        if method == 'gilbert' and not parents:
+            radius = distance - 1
+            space = 1 << length
+            volumes = hamming_volumes(length)
+            volume = volumes[radius] if radius <= length // 2 else space - volumes[length - radius - 1]
+            expected = (space + volume - 1) // volume
+        elif method in ('puncturing', 'shortening') and len(parents) == 1:
+            a, b, bound = parents[0]
+            removed = a - length
+            if removed <= 0 or b != distance + (removed if method == 'puncturing' else 0):
+                raise ValueError(f'Invalid {method} parent at A({n},{d})')
+            expected = int(bound)
+            if method == 'shortening':
+                expected = (expected + (1 << removed) - 1) >> removed
+        elif method in ('direct-sum', 'plotkin') and len(parents) == 2:
+            (a, b, first), (c, e, second) = parents
+            minimum = min(2 * b, e) if method == 'plotkin' else min(b, e)
+            if a + c != length or minimum < distance or (method == 'plotkin' and a != c):
+                raise ValueError(f'Invalid {method} factors at A({n},{d})')
+            expected = int(first) * int(second)
+        else:
+            raise ValueError(f'Invalid construction at A({n},{d}): {method}')
+        if size != expected or size <= baseline(n, d, include_upper=False)[0]:
+            raise ValueError(f'Incorrect or non-improving {method} lower bound at A({n},{d})')
+        pairs.add((n, d))
+    return pairs
+
+
 def validate_dataset(dataset):
     """Return a release report or raise a descriptive consistency error."""
     archive = dataset['litsyn']
     brouwer = dataset['brouwer']
     grassl = dataset.get('grassl', [])
     products = validate_products(dataset)
+    constructions = validate_constructions(dataset)
     literature = [row for row in dataset.get('literature_claims', []) if row.get('active') is not False]
     validate_source_rows(archive, 'Litsyn')
     validate_source_rows(brouwer, 'Brouwer')
@@ -106,7 +147,7 @@ def validate_dataset(dataset):
     distances = {d for _, d in source_pairs}
     # Every sourced distance can inherit a lower bound at a longer length.
     # Retain explicitly sourced cells with d > n as well, including A(1,2).
-    checked_pairs = source_pairs | products | {(n, d) for d in distances for n in range(d, MAX_PARAMETER + 1)}
+    checked_pairs = source_pairs | products | constructions | {(n, d) for d in distances for n in range(d, MAX_PARAMETER + 1)}
     lookup = existing_bounds(dataset)
     for n, d in sorted(checked_pairs, key=lambda pair: (pair[1], pair[0])):
         lower, upper = lookup(n, d)
@@ -121,6 +162,7 @@ def validate_dataset(dataset):
         f'Brouwer source rows: {len(brouwer)}',
         f'Grassl source pairs: {len(grassl)}',
         f'Parameter pairs with product-code candidates: {len(products)}',
+        f'Parameter pairs improved by standard constructions: {len(constructions)}',
         f'Active literature updates: {len(literature)}',
         f'Parameter pairs with source records: {len(source_pairs)}',
         f'Parameter pairs checked, including derived bounds at sourced distances: {len(checked_pairs)}',

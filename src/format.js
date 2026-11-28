@@ -48,6 +48,8 @@
           labels.push(side === 'lower' && claim.lower !== claim.upper ? 'Two-word repetition code' : claim.rule);
         } else if (claim.source === 'X') {
           labels.push(productTitles[claim.kind || 'tensor']);
+        } else if (claim.source === 'D') {
+          labels.push(claim.rule);
         } else {
           for (const key of referenceIds(claim, side)) {
             const label = authorLabel(key);
@@ -304,8 +306,36 @@
       </div>`;
     }
 
+    function standardConstruction(claim) {
+      const { n, d, originN, originD, method, parents } = claim;
+      const lower = boundNumber(claim.lower, [claim]);
+      const removed = parents[0]?.[0] - originN;
+      const explanations = {
+        gilbert: `Choose codewords greedily until Hamming balls of radius ${originD - 1} cover all binary words of length ${originN}. Divide the space size by the ball volume and round up.`,
+        puncturing: `Delete ${removed} coordinate${removed === 1 ? '' : 's'} from every codeword. The code size is preserved and the distance decreases by at most ${removed}.`,
+        shortening: `Fix ${removed} coordinate${removed === 1 ? '' : 's'} to the most frequent pattern, then delete them. At least one in 2<sup>${removed}</sup> codewords remains, rounded up, and the minimum distance is preserved.`,
+        'direct-sum': 'Join every pair of codewords. The lengths add, the sizes multiply, and the guaranteed distance is the smaller factor distance.',
+        plotkin: 'For every pair of codewords u and v, use (u, u ⊕ v). The sizes multiply and the guaranteed distance is the smaller of twice the first distance and the second distance.',
+      };
+      const inputs = parents.length ? `<ul>${parents.map(([length, distance, size]) =>
+        `<li><a href="#A-${length}-${distance}">A(${length},${distance})</a> ≥ ${boundNumber(BigInt(size))}</li>`).join('')}</ul>` : '';
+      const parity = originN === n && originD === d ? ''
+        : `<div class="claim-note">Apply the odd/even parity identity to transfer the bound from A(${originN},${originD}).</div>`;
+      const source = method === 'gilbert'
+        ? ['https://www.cs.cmu.edu/~venkatg/teaching/codingtheory/notes/notes2.pdf', 'Gilbert’s bound']
+        : ['https://magma.maths.usyd.edu.au/magma/handbook/text/1979', 'Magma Handbook'];
+      return `<div class="claim">
+        <div class="claim-title">${esc(claim.rule)}</div>
+        <div class="claim-result">A(${n},${d}) ≥ ${lower}</div>
+        ${numberDetails(lower, exactVal(null), claim.lower, null)}
+        ${inputs}<div class="claim-note">${explanations[method]}</div>${parity}
+        <div class="cite"><a href="${source[0]}" target="_blank" rel="noopener noreferrer">${source[1]}</a></div>
+      </div>`;
+    }
+
     const displayClaim = claim => claim.source === 'T' ? theoremClaim(claim)
-      : claim.source === 'X' ? productClaim(claim) : importedClaim(claim);
+      : claim.source === 'X' ? productClaim(claim)
+      : claim.source === 'D' ? standardConstruction(claim) : importedClaim(claim);
     return { esc, comma, notation, exactVal, authorLabel, referenceIds,
       boundAttributions, powerForm, boundNumber, exactIntegers, displayClaim };
   }

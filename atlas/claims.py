@@ -88,6 +88,9 @@ def existing_bounds(dataset):
     for n, d, value, _, kind in dataset.get('products', []):
         lower = 1 << value if kind == 'tensor' else int(value)
         products[n, d] = max(products.get((n, d), 1), lower)
+    constructions = {}
+    for n, d, lower, *_ in dataset.get('constructions', []):
+        constructions[n, d] = max(constructions.get((n, d), 1), int(lower))
     groups = {}
     for row in dataset.get('literature_claims', []):
         if row.get('active') is not False:
@@ -122,6 +125,7 @@ def existing_bounds(dataset):
         if grassl_lower is not None:
             lower = max(lower, grassl_lower)
         lower = max(lower, products.get((n, d), 1))
+        lower = max(lower, constructions.get((n, d), 1))
         for row in groups.get((n, d), ()):
             if row.get('lower') is not None:
                 lower = max(lower, int(row['lower']))
