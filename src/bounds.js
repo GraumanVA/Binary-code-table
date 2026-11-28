@@ -200,7 +200,18 @@
     return { calculate, calculator };
   }
 
-  const api = { createEngine };
+  function claimsByStrength(result, strongest = true) {
+    const claims = [];
+    for (const claim of result.cs) {
+      const lower = claim.lower != null && (claim.lower === result.L) === strongest ? claim.lower : null;
+      const upper = claim.upper != null && (claim.upper === result.U) === strongest ? claim.upper : null;
+      if (lower == null && upper == null) continue;
+      claims.push(lower === claim.lower && upper === claim.upper ? claim : { ...claim, lower, upper });
+    }
+    return claims;
+  }
+
+  const api = { createEngine, claimsByStrength };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AtlasBounds = api;
 })(globalThis);

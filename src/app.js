@@ -98,7 +98,7 @@
         for (const d of gridColumns) {
           const result = calculate(n, d);
           const chosen = st.detailOpen && n === st.n && d === st.d;
-          const sources = [...new Set(result.cs.map(claim => claim.source))].sort().join('+');
+          const sources = [...new Set(Bounds.claimsByStrength(result).map(claim => claim.source))].sort().join('+');
           const tooltip = `A(${n},${d}): ${result.L ?? '?'} ≤ A ≤ ${result.U ?? '?'}. ${sources || 'No imported bounds'}`;
           html += `<td><button data-n="${n}" data-d="${d}" class="cell ${result.status}${chosen ? ' selected' : ''}"
             aria-label="${esc(tooltip)}" aria-pressed="${chosen}" title="${esc(tooltip)}"><span class="value">${esc(gridValue(result))}</span></button></td>`;
@@ -116,16 +116,21 @@
       const result = calculate(st.n, st.d);
       const status = { exact: 'Exact value', interval: 'Bounded interval', lower: 'Lower bound only',
         upper: 'Upper bound only', empty: 'No imported result', conflict: 'Source conflict' }[result.status];
-      const lowerClaims = result.cs.filter(claim => claim.lower != null && claim.lower === result.L);
-      const upperClaims = result.cs.filter(claim => claim.upper != null && claim.upper === result.U);
+      const strongest = Bounds.claimsByStrength(result);
+      const lowerClaims = strongest.filter(claim => claim.lower != null);
+      const upperClaims = strongest.filter(claim => claim.upper != null);
       const lower = boundNumber(result.L, lowerClaims, 'lower');
       const upper = boundNumber(result.U, upperClaims, 'upper');
       const compact = lower !== esc(exactVal(result.L)) || upper !== esc(exactVal(result.U));
       const exact = compact ? exactIntegers([['Lower bound', result.L], ['Upper bound', result.U]]) : '';
       const order = { D: 0, X: 1, P: 2, G: 3, B: 4, L: 5, T: 6 };
-      const notes = result.cs.length
-        ? result.cs.slice().sort((a, b) => order[a.source] - order[b.source]).map(displayClaim).join('')
+      const weaker = Bounds.claimsByStrength(result, false);
+      const formatClaims = claims => claims.sort((a, b) => order[a.source] - order[b.source]).map(displayClaim).join('');
+      const notes = strongest.length
+        ? formatClaims(strongest)
         : '<div class="norecord">No bound is available from the enabled sources.</div>';
+      const weakerNotes = weaker.length
+        ? `<details class="claim-note"><summary>Weaker source claims</summary>${formatClaims(weaker)}</details>` : '';
       q('detail').innerHTML = `
         <div class="detail-top">
           <div class="detail-heading"><span class="detail-eyebrow">Parameter details</span>
@@ -140,7 +145,7 @@
           </div>${exact}
         </div>
         <div class="detail-content">
-          <div class="subhead">Source claims and derivations (${result.cs.length})</div>${notes}
+          <div class="subhead">Source claims and derivations (${strongest.length})</div>${notes}${weakerNotes}
           <div class="outbound"><a href="${q('seed') ? '../dist/editor.html' : './editor.html'}#A-${st.n}-${st.d}">Update this entry</a> · <a href="#sources">Source data</a></div></div>`;
       q('closeDetail').addEventListener('click', closeDetail);
     }

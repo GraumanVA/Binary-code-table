@@ -18,6 +18,8 @@ test('CSV uses exact integers, version and a frozen source snapshot', async () =
   const csv = result.parts.join('');
   assert.equal(result.rowCount, 1);
   assert(csv.includes('"17","3","6144","6551"'));
+  assert(csv.includes('"interval","1","Brouwer 2026"'));
+  assert(!csv.includes('Litsyn 1999'));
   assert(csv.includes(data.metadata.version));
   assert.equal(result.settings.brouwer, true);
 });

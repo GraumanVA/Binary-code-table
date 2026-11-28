@@ -2,10 +2,24 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { createEngine } = require('../src/bounds.js');
+const { createEngine, claimsByStrength } = require('../src/bounds.js');
 const { createCalculator, oddPartner } = require('../src/math.js');
 const { createFormatters } = require('../src/format.js');
 const data = JSON.parse(fs.readFileSync(path.join(__dirname, '../build/coding_bounds_seed.json'), 'utf8'));
+
+test('a mixed source claim keeps only its winning side and preserves other ties', () => {
+  const shared = { source: 'P', originN: 17, originD: 3, lower: 6000n, upper: 6551n,
+    record: { id: 'PAPER-TEST', lower_references: ['milshtein2026'], upper_references: ['tseng2023'] } };
+  const first = { lower: 6144n, upper: null };
+  const second = { lower: 6144n, upper: null };
+  const result = { L: 6144n, U: 6551n, cs: [shared, first, second] };
+  const strongest = claimsByStrength(result);
+  assert.deepEqual(strongest, [{ ...shared, lower: null }, first, second]);
+  assert.deepEqual(claimsByStrength(result, false), [{ ...shared, upper: null }]);
+  const markup = createFormatters(data).displayClaim(strongest[0]);
+  assert(!markup.includes('6,000') && !markup.includes('Lower bound'));
+  assert(markup.includes('6,551') && markup.includes('Upper bound'));
+});
 
 test('all sourced distances and derived lengths are consistent and parity-equivalent', () => {
   const engine = createEngine(data);

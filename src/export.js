@@ -2,6 +2,7 @@
 (function (root) {
   'use strict';
   const state = root.AtlasState || require('./state.js');
+  const bounds = root.AtlasBounds || require('./bounds.js');
   const sourceLabel = claim => claim.source === 'L' ? 'Litsyn 1999'
     : claim.source === 'B' ? 'Brouwer 2026' : claim.source === 'G' ? 'Grassl CodeTables'
     : claim.source === 'D' ? claim.rule
@@ -37,10 +38,11 @@
       for (const d of columns) {
         checkCancellation();
         const result = engine.calculate(n, d, snapshot);
-        const upperMethod = result.cs.filter(claim => claim.upper != null && claim.upper === result.U)
+        const claims = bounds.claimsByStrength(result);
+        const upperMethod = claims.filter(claim => claim.upper != null)
           .map(claim => claim.rule || sourceLabel(claim)).join(' / ');
         pending.push(csvRow([n, d, result.L ?? '', result.U ?? '', result.status,
-          result.cs.length, result.cs.map(sourceLabel).join(' + '), snapshot.version || '', upperMethod]));
+          claims.length, claims.map(sourceLabel).join(' + '), snapshot.version || '', upperMethod]));
         completed++;
         if (pending.length >= 128) {
           parts.push('\r\n' + pending.join('\r\n'));

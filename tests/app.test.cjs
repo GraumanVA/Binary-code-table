@@ -126,6 +126,13 @@ test('compact exact products and corrected authors remain in parameter details',
   page.app.choose(70, 3);
   assert(page.elements.get('detail').innerHTML.includes('1,657,009 × 2<sup>43</sup>'));
   page.app.choose(200, 29);
-  assert(page.elements.get('detail').innerHTML.includes('Shekhunova, Bezzateev and Mironchikov (1989)'));
+  const details = page.elements.get('detail').innerHTML;
+  const [strongest, weaker] = details.split('<summary>Weaker source claims</summary>');
+  assert(!strongest.includes('Shekhunova, Bezzateev and Mironchikov (1989)'));
+  assert(weaker.includes('Shekhunova, Bezzateev and Mironchikov (1989)'));
   assert(!page.elements.get('detail').innerHTML.includes('%\\bibitem'));
+  page.elements.get('grassl').checked = false;
+  page.elements.get('grassl').listeners.change();
+  assert(page.elements.get('detail').innerHTML.split('<summary>Weaker source claims</summary>')[0]
+    .includes('Shekhunova, Bezzateev and Mironchikov (1989)'));
 });

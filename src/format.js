@@ -41,11 +41,18 @@
       return authors + (reference.year ? ` (${reference.year})` : '');
     }
 
+    function elementaryLowerLabel(claim) {
+      if (claim.originD > claim.originN) return 'Distance exceeds length';
+      if (claim.originD === 1) return 'Full Hamming space';
+      if (claim.originD === 2) return 'Binary parity code';
+      return 'Two-word repetition code';
+    }
+
     function boundAttributions(claims, side) {
       const labels = [];
       for (const claim of claims) {
         if (claim.source === 'T') {
-          labels.push(side === 'lower' && claim.lower !== claim.upper ? 'Two-word repetition code' : claim.rule);
+          labels.push(side === 'lower' ? elementaryLowerLabel(claim) : claim.rule);
         } else if (claim.source === 'X') {
           labels.push(productTitles[claim.kind || 'tensor']);
         } else if (claim.source === 'D') {
@@ -131,20 +138,25 @@
     function theoremClaim(claim) {
       const lower = boundNumber(claim.lower, [claim], 'lower');
       const upper = boundNumber(claim.upper, [claim], 'upper');
-      const result = claim.lower === claim.upper
+      const result = claim.lower == null ? `A(${claim.originN},${claim.originD}) ≤ ${upper}`
+        : claim.upper == null ? `A(${claim.originN},${claim.originD}) ≥ ${lower}`
+        : claim.lower === claim.upper
         ? `A(${claim.originN},${claim.originD}) = ${upper}`
         : `${lower} ≤ A(${claim.originN},${claim.originD}) ≤ ${upper}`;
+      const title = claim.upper == null ? elementaryLowerLabel(claim) : claim.rule;
+      const note = claim.upper == null ? '' : `<div class="claim-note">${esc(claim.note)}</div>`;
+      const comparison = claim.upper == null ? '' : johnsonCalculation(claim);
       return `<div class="claim">
-        <div class="claim-title">${esc(claim.rule)}</div>
+        <div class="claim-title">${esc(title)}</div>
         <div class="claim-result">${result}</div>${approximationNote(result)}
         ${numberDetails(lower, upper, claim.lower, claim.upper)}
-        <div class="claim-note">${esc(claim.note)}</div>${johnsonCalculation(claim)}
+        ${note}${comparison}
       </div>`;
     }
 
     function citations(claim) {
       if (claim.source === 'L') {
-        return referenceIds(claim, 'lower').map(key => `<span>[${esc(key)}]
+        return [...new Set(referenceIds(claim, 'lower'))].map(key => `<span>[${esc(key)}]
           ${esc(data.citation_metadata[key]?.citation || 'Not found in uploaded bibliography')}</span>`)
           .join('<br>') || 'No bibliography tag on archived row.';
       }
@@ -152,7 +164,7 @@
         ? `https://www.codetables.de/BKLC/BKLC.php?q=2&n=${claim.record.code_n}&k=${claim.record.k}` : '';
       const citeSide = (side, label) => {
         if (claim[side] == null) return '';
-        const keys = referenceIds(claim, side);
+        const keys = [...new Set(referenceIds(claim, side))];
         const references = keys.length ? keys.map(key => {
           const reference = data.citation_metadata[key];
           const url = claim.source === 'G' && key === data.metadata.grassl.reference_id ? '' : reference.url;
