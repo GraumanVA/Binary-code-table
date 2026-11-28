@@ -104,6 +104,30 @@ test('large ranges remain independent and virtual rows reach the end', () => {
   assert(page.elements.get('matrixBody').innerHTML.includes('data-d="511"'));
 });
 
+test('opening and closing a cell keeps the bottom of a tall virtual viewport populated', () => {
+  const page = mount();
+  const scroll = page.elements.get('matrixScroll');
+  const matrix = page.elements.get('matrix');
+  const rows = () => page.elements.get('matrixBody').innerHTML;
+  Object.defineProperty(scroll, 'clientHeight', {
+    get: () => rows() || matrix.innerHTML.includes('<tbody id="matrixBody"><tr class="spacer"') ? 1000 : 40,
+  });
+  page.elements.get('nEnd').value = '200';
+  page.elements.get('nEnd').listeners.change();
+  scroll.scrollTop = 30 * 43;
+  page.app.renderGridRows();
+  assert(rows().includes('data-n="63"'), 'bottom row is mounted before opening details');
+
+  matrix.listeners.click({ target: { closest: () => ({ dataset: { n: '45', d: '3' } }) } });
+  assert.equal(scroll.scrollTop, 30 * 43);
+  assert.match(rows(), /data-n="45" data-d="3" class="cell [^"]+ selected"/);
+  assert(rows().includes('data-n="63"'), 'bottom row is mounted with details open');
+
+  page.elements.get('closeDetail').listeners.click();
+  assert.equal(scroll.scrollTop, 30 * 43);
+  assert(rows().includes('data-n="63"'), 'bottom row is mounted after closing details');
+});
+
 test('worker export uses a frozen snapshot, reports progress and can be cancelled', () => {
   let worker;
   class FakeWorker {

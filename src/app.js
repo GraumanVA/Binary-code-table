@@ -48,6 +48,7 @@
     const GRID_ROW_HEIGHT = 43, GRID_OVERSCAN = 6;
     let gridColumns = [], gridWindow = '';
     const distanceColumns = () => State.distanceColumns(st);
+    const gridSpacer = height => `<tr class="spacer" aria-hidden="true"><td colspan="${gridColumns.length + 1}" style="height:${height}px"></td></tr>`;
 
     function gridValue(result) {
       switch (result.status) {
@@ -62,21 +63,23 @@
 
     function showGrid() {
       const scroll = q('matrixScroll'), top = scroll.scrollTop, left = scroll.scrollLeft;
+      const total = st.nEnd - st.nStart + 1;
       gridColumns = distanceColumns();
       gridWindow = '';
       // Keep widths stable while virtual rows are replaced during scrolling.
       const widths = gridColumns.map(d => Math.max(105, 20 + 8 * Math.max(
         gridValue(calculate(st.nStart, d)).length, gridValue(calculate(st.nEnd, d)).length)));
       q('matrix').style.width = (64 + widths.reduce((sum, width) => sum + width, 0)) + 'px';
+      // Keep the scrollport full while replacing the rows. Measuring a header-only table gives it a much smaller viewport.
       q('matrix').innerHTML = `
         <colgroup><col style="width:64px">${widths.map(width => `<col style="width:${width}px">`).join('')}</colgroup>
         <thead><tr><th scope="col">n / d</th>${gridColumns.map(d => `<th scope="col">${d}</th>`).join('')}</tr></thead>
-        <tbody id="matrixBody"></tbody>`;
-      q('matrix').setAttribute('aria-rowcount', st.nEnd - st.nStart + 2);
+        <tbody id="matrixBody">${gridSpacer(total * GRID_ROW_HEIGHT)}</tbody>`;
+      q('matrix').setAttribute('aria-rowcount', total + 1);
       q('matrix').setAttribute('aria-colcount', gridColumns.length + 1);
-      renderGridRows(true, top);
       scroll.scrollTop = top;
       scroll.scrollLeft = left;
+      renderGridRows(true);
       const parityLabel = st.parity === 'odd' ? ' · odd d' : st.parity === 'even' ? ' · even d' : '';
       q('shown').textContent = `${st.nEnd-st.nStart+1} lengths × ${gridColumns.length} distances${parityLabel}`;
     }
@@ -91,8 +94,7 @@
       const key = `${first},${end}`;
       if (!force && gridWindow === key) return;
       gridWindow = key;
-      const spacer = height => `<tr class="spacer" aria-hidden="true"><td colspan="${gridColumns.length+1}" style="height:${height}px"></td></tr>`;
-      let html = first ? spacer(first * GRID_ROW_HEIGHT) : '';
+      let html = first ? gridSpacer(first * GRID_ROW_HEIGHT) : '';
       for (let row = first; row < end; row++) {
         const n = st.nStart + row;
         html += `<tr class="data-row" aria-rowindex="${row+2}"><th scope="row">${n}</th>`;
@@ -106,7 +108,7 @@
         }
         html += '</tr>';
       }
-      if (end < total) html += spacer((total - end) * GRID_ROW_HEIGHT);
+      if (end < total) html += gridSpacer((total - end) * GRID_ROW_HEIGHT);
       q('matrixBody').innerHTML = html;
     }
 
@@ -181,7 +183,7 @@
       }
     }
 
-    function render() { showGrid(); showDetail(); }
+    function render() { showDetail(); showGrid(); }
 
     function readControls() {
       const controls = { parity: q('parity').value };
