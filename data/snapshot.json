@@ -1,7 +1,7 @@
 {
   "metadata": {
     "name": "A(n,d) Atlas",
-    "generated": "2026-11-21",
+    "generated": "2026-11-29",
     "scope": "unrestricted binary codes",
     "disclaimer": "Imported sources only; not an exhaustive review of the literature.",
     "litsyn": {
@@ -11,6 +11,7 @@
     },
     "brouwer": {
       "date": "2026-10-21",
+      "checked": "2026-11-29",
       "records": 161,
       "url": "https://aeb.win.tue.nl/codes/binary-1.html"
     },

@@ -983,6 +983,23 @@
     "url": "https://aeb.win.tue.nl/codes/binary-1.html",
     "kind": "email"
   },
+  "grauman2026": {
+    "authors": [
+      "Vladislav Grauman"
+    ],
+    "year": "2026",
+    "citation": "Vladislav Grauman. Binary code of length 16 and minimum distance 5 with 260 codewords, linked from Brouwer's table. Extending by a parity bit gives A(17,6) ≥ 260.",
+    "url": "https://doi.org/10.5281/zenodo.24542886"
+  },
+  "gupta2026": {
+    "authors": [
+      "Pranay Gupta"
+    ],
+    "year": "2026",
+    "citation": "Pranay Gupta. Lower bound A(27,10) ≥ 576, communicated to Brouwer by email on November 26, 2026.",
+    "url": "https://aeb.win.tue.nl/codes/binary-1.html",
+    "kind": "email"
+  },
   "tseng2023": {
     "authors": [
       "Tseng",
@@ -991,7 +1008,18 @@
     ],
     "year": "2023",
     "citation": "Pin-Chieh Tseng, Ching-Yi Lai and Wei-Hsuan Yu. Semidefinite programming bounds for binary codes from a split Terwilliger algebra. Designs, Codes and Cryptography 91 (2023), 3241–3262.",
-    "url": "https://aeb.win.tue.nl/codes/binary-1.html",
+    "url": "https://arxiv.org/abs/2203.06568",
+    "kind": "paper"
+  },
+  "tseng2023-shortening": {
+    "authors": [
+      "Tseng",
+      "Lai",
+      "Yu"
+    ],
+    "year": "2023",
+    "citation": "Partition a length-19 code by one bit, then delete that bit within each class. Each resulting code of length 18 still has minimum distance at least 4 and has at most 6,551 words by Theorem 19 of Tseng, Lai and Yu (2023). Thus A(19,4) ≤ 2 × 6,551 = 13,102.",
+    "url": "https://arxiv.org/abs/2203.06568",
     "kind": "paper"
   },
   "gijswijt2012": {

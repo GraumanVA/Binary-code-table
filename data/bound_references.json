@@ -30,6 +30,12 @@
     "reference_id": "milshtein2026"
   },
   {
+    "claim_id": "BRO-19-4",
+    "side": "upper",
+    "value": "13102",
+    "reference_id": "tseng2023-shortening"
+  },
+  {
     "claim_id": "BRO-20-4",
     "side": "lower",
     "value": "24576",
@@ -158,8 +164,8 @@
   {
     "claim_id": "BRO-17-6",
     "side": "lower",
-    "value": "258",
-    "reference_id": "milshtein2019"
+    "value": "260",
+    "reference_id": "grauman2026"
   },
   {
     "claim_id": "BRO-21-10",
@@ -280,6 +286,12 @@
     "side": "upper",
     "value": "84",
     "reference_id": "gijswijt2012"
+  },
+  {
+    "claim_id": "BRO-27-10",
+    "side": "lower",
+    "value": "576",
+    "reference_id": "gupta2026"
   },
   {
     "claim_id": "BRO-27-10",
