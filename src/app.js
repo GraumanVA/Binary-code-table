@@ -24,6 +24,7 @@
     const { esc, notation, exactVal, boundAttributions, boundNumber,
       exactIntegers, displayClaim } = Format.createFormatters(data);
     const calculate = (n, d) => engine.calculate(n, d, st);
+    const parameterHref = (n, d) => State.serializeRoute({ ...st, n, d, detailOpen: true }, version);
     let activeExport = null;
 
     function persistRoute() {
@@ -123,9 +124,10 @@
       const upper = boundNumber(result.U, upperClaims, 'upper');
       const compact = lower !== esc(exactVal(result.L)) || upper !== esc(exactVal(result.U));
       const exact = compact ? exactIntegers([['Lower bound', result.L], ['Upper bound', result.U]]) : '';
-      const order = { D: 0, X: 1, P: 2, G: 3, B: 4, L: 5, T: 6 };
+      const order = { D: 0, X: 1, U: 2, P: 3, G: 4, B: 5, L: 6, T: 7 };
       const weaker = Bounds.claimsByStrength(result, false);
-      const formatClaims = claims => claims.sort((a, b) => order[a.source] - order[b.source]).map(displayClaim).join('');
+      const formatClaims = claims => claims.sort((a, b) => order[a.source] - order[b.source])
+        .map(claim => displayClaim(claim, parameterHref)).join('');
       const notes = strongest.length
         ? formatClaims(strongest)
         : '<div class="norecord">No bound is available from the enabled sources.</div>';

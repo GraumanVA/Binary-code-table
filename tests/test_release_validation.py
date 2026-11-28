@@ -31,12 +31,30 @@ class ReleaseValidationTests(unittest.TestCase):
         self.assertIn('Parameter pairs with source records: 1', report)
         self.assertIn('Conflicting bounds: 0', report)
 
-    def test_detects_conflict_created_by_padding_at_high_distance(self):
+    def test_detects_padding_conflict_at_high_distance(self):
         dataset = release_fixture(
             grassl=[dict(n=100, d=31, code_n=100, k=10, code_d=31)],
             brouwer=[dict(n=102, d=32, lower='2', upper='512')],
         )
-        with self.assertRaisesRegex(ValueError, r'A\(101,31\): 1024 > 512'):
+        with self.assertRaisesRegex(ValueError, r'A\(100,31\): 1024 > 512'):
+            validate_dataset(dataset)
+
+    def test_upper_propagation_combines_puncturing_padding_and_shortening(self):
+        dataset = release_fixture(literature_claims=[dict(n=13, d=6, upper='4'),
+                                                     dict(n=14, d=7, upper='1', active=False)])
+        lookup = existing_bounds(dataset)
+        self.assertEqual(lookup(12, 5)[1], 4)
+        self.assertEqual(lookup(11, 5)[1], 4)
+        self.assertEqual(lookup(13, 5)[1], 8)
+        self.assertEqual(lookup(14, 7)[1], 4)
+        self.assertEqual(lookup(15, 8)[1], 4)
+        self.assertEqual(lookup(15, 7)[1], 8)
+        self.assertIsNone(lookup(14, 7, include_upper=False)[1])
+
+    def test_detects_conflict_with_an_upper_propagated_to_a_higher_distance(self):
+        dataset = release_fixture(grassl=[dict(n=14, d=7, code_n=14, k=3, code_d=7)],
+                                  literature_claims=[dict(n=12, d=5, upper='4')])
+        with self.assertRaisesRegex(ValueError, r'A\(14,7\): 8 > 4'):
             validate_dataset(dataset)
 
     def test_reports_duplicate_parameters_with_the_source(self):

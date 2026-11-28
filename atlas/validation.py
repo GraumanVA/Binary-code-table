@@ -3,11 +3,9 @@
 from pathlib import Path
 from math import prod
 
-from .claims import existing_bounds, odd_pair
+from .claims import existing_bounds, odd_pair, upper_bound_closure
 from .math import hamming_volumes
-
-
-MAX_PARAMETER = 512
+from .upper_bounds import MAX_PARAMETER
 
 
 def validate_source_rows(rows, source):
@@ -144,10 +142,11 @@ def validate_dataset(dataset):
 
     sources = [*eligible_archive, *brouwer, *grassl, *literature]
     source_pairs = {odd_pair(row['n'], row['d']) for row in sources}
-    distances = {d for _, d in source_pairs}
-    # Every sourced distance can inherit a lower bound at a longer length.
-    # Retain explicitly sourced cells with d > n as well, including A(1,2).
-    checked_pairs = source_pairs | products | constructions | {(n, d) for d in distances for n in range(d, MAX_PARAMETER + 1)}
+    # Upper bounds propagate across lengths and distances. Keep explicitly
+    # sourced cells with d > n as well, including A(1,2).
+    checked_pairs = source_pairs | {(n, d) for d in range(1, MAX_PARAMETER + 1, 2)
+                                    for n in range(d, MAX_PARAMETER + 1)}
+    _, upper_improvements = upper_bound_closure(dataset)
     lookup = existing_bounds(dataset)
     for n, d in sorted(checked_pairs, key=lambda pair: (pair[1], pair[0])):
         lower, upper = lookup(n, d)
@@ -165,7 +164,8 @@ def validate_dataset(dataset):
         f'Parameter pairs improved by standard constructions: {len(constructions)}',
         f'Active literature updates: {len(literature)}',
         f'Parameter pairs with source records: {len(source_pairs)}',
-        f'Parameter pairs checked, including derived bounds at sourced distances: {len(checked_pairs)}',
+        f'Parameter pairs checked, including derived bounds: {len(checked_pairs)}',
+        f'Parameter pairs with improved upper bounds from propagation: {upper_improvements}',
         'Equivalent odd/even pairs are counted once.',
         'Conflicting bounds: 0',
         '',

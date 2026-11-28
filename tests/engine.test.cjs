@@ -67,6 +67,32 @@ test('parity closure works with every combination of enabled sources', () => {
     { n: 33, d: 20, rule: 'Plotkin bound' });
 });
 
+test('upper propagation composes padding, puncturing and shortening and respects the source filter', () => {
+  const engine = createEngine({ litsyn: [], brouwer: [], editorial_exclusions: [], literature_claims: [
+    { n: 8, d: 3, upper: '20' },
+    { n: 11, d: 5, upper: '100' },
+    { n: 8, d: 3, upper: '19', active: false },
+  ] });
+  const cases = [
+    [7, 3, 20n, 0, 0, 1],
+    [9, 3, 40n, 0, 1, 0],
+    [1, 5, 20n, 2, 0, 9],
+    [10, 5, 20n, 2, 0, 0],
+    [11, 5, 40n, 2, 1, 0],
+    [12, 6, 40n, 2, 1, 0],
+  ];
+  for (const [n, d, expected, puncture, shorten, pad] of cases) {
+    const result = engine.calculate(n, d, { literature: true });
+    const claim = claimsByStrength(result).find(item => item.source === 'U');
+    assert.equal(result.U, expected);
+    assert.deepEqual(claim.parent, { n: 8, d: 3, upper: 20n });
+    assert.deepEqual([claim.puncture, claim.shorten, claim.pad], [puncture, shorten, pad]);
+    assert.deepEqual(claim.parity, d % 2 ? null : { n: n - 1, d: d - 1 });
+    assert.equal(engine.calculate(n, d, { literature: false }).U, null);
+  }
+  assert.equal(engine.calculate(8, 3, { literature: true }).cs.some(claim => claim.source === 'U'), false);
+});
+
 test('an improving tensor product credits both factors and its parity derivation', () => {
   const engine = createEngine({ ...data, constructions: [] });
   const prior = createEngine({ ...data, constructions: [], products: [] });
@@ -205,14 +231,17 @@ test('the final Grassl length pads forward and source filters stay independent',
   assert.equal(engine.calculate(257, 31, { ...settings, grassl: false, literature: true }).L, 2n);
 });
 
-test('literature lower bounds pad forward without carrying over their upper bounds', () => {
+test('literature lower bounds pad forward while upper bounds propagate by shortening', () => {
   const row = { n: 18, d: 4, lower: '6144', upper: '6551' };
   const engine = createEngine({ ...data, literature_claims: [row] });
   const settings = { literature: true, grassl: false };
   const result = engine.calculate(19, 4, settings);
   assert.equal(result.L, 6144n);
-  assert.equal(result.U, null);
-  assert.deepEqual(result.cs[0].padding, { fromN: 18, toN: 19, d: 4 });
+  assert.equal(result.U, 13102n);
+  const padded = result.cs.find(claim => claim.padding);
+  assert.deepEqual(padded.padding, { fromN: 18, toN: 19, d: 4 });
+  assert.equal(padded.upper, null);
+  assert.equal(result.cs.find(claim => claim.source === 'U').shorten, 1);
   assert.equal(engine.calculate(19, 4, { ...settings, literature: false }).L, null);
 });
 

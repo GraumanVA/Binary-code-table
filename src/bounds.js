@@ -2,6 +2,7 @@
 (function (root) {
   'use strict';
   const math = root.AtlasMath || require('./math.js');
+  const maxParameter = 512;
   const imports = { litsyn: true, brouwer: true, grassl: true, literature: true };
   const factorSources = { L: 1, B: 2, G: 4, T: 8 };
   const constructionRules = { gilbert: 'Gilbert bound', puncturing: 'Puncturing', shortening: 'Shortening',
@@ -19,6 +20,38 @@
       else end = mid;
     }
     return records[first - 1];
+  }
+
+  function createUpperClosure(directUpper) {
+    const rows = [];
+    const tighter = (candidate, current) => candidate && (!current || candidate.upper < current.upper);
+    return (n, d) => {
+      const index = (d - 1) / 2;
+      while (rows.length <= index) {
+        const distance = 2 * rows.length + 1;
+        const previous = rows.at(-1);
+        const row = [];
+        for (let length = 0; length <= maxParameter; length++) {
+          const upper = directUpper(length, distance);
+          const direct = upper == null ? null : { upper, parent: { n: length, d: distance, upper } };
+          const punctured = previous?.[length - 2];
+          row.push(tighter(punctured, direct) ? punctured : direct);
+        }
+        // Zero padding carries upper bounds to shorter lengths. Shortening
+        // carries them to longer lengths, with a factor of two per coordinate.
+        for (let length = maxParameter - 1; length >= 0; length--) {
+          if (tighter(row[length + 1], row[length])) row[length] = row[length + 1];
+        }
+        for (let length = 1; length <= maxParameter; length++) {
+          const shorter = row[length - 1];
+          if (!shorter) continue;
+          const upper = shorter.upper << 1n;
+          if (!row[length] || upper < row[length].upper) row[length] = { upper, parent: shorter.parent };
+        }
+        rows.push(row);
+      }
+      return rows[index][n];
+    };
   }
 
   function createEngine(data) {
@@ -63,6 +96,7 @@
     for (const rows of byDistance.values()) rows.sort((a, b) => a.n - b.n);
     const calculator = math.createCalculator();
     const literature = new Map();
+    const literatureUppers = new Map();
     const paddingLengths = new Map(), paddingCache = new Map();
     function rememberLength(n, d) {
       const pair = math.oddPartner(n, d);
@@ -78,6 +112,37 @@
       if (!literature.has(key)) literature.set(key, []);
       literature.get(key).push(row);
       if (row.lower != null) rememberLength(row.n, row.d);
+      if (row.upper != null) {
+        const upper = BigInt(row.upper);
+        if (!literatureUppers.has(key) || upper < literatureUppers.get(key)) literatureUppers.set(key, upper);
+      }
+    }
+
+    const upperFromTheorems = createUpperClosure((n, d) => calculator.elementaryUpper(n, d));
+    const upperFromBrouwer = createUpperClosure((n, d) => {
+      const row = brouwer.get(`${n + 1},${d + 1}`);
+      return row ? BigInt(row.upper) : null;
+    });
+    const upperFromLiterature = createUpperClosure((n, d) => literatureUppers.get(`${n},${d}`));
+
+    function propagatedUpper(n, d, pair, settings, direct) {
+      const candidates = [
+        settings.brouwer && brouwer.size && upperFromBrouwer(pair.n, pair.d),
+        settings.literature !== false && literatureUppers.size && upperFromLiterature(pair.n, pair.d),
+        settings.theorems && upperFromTheorems(pair.n, pair.d),
+      ];
+      let best;
+      for (const candidate of candidates) {
+        if (candidate && (direct == null || candidate.upper < direct) && (!best || candidate.upper < best.upper)) best = candidate;
+      }
+      if (!best) return null;
+      const { parent, upper } = best;
+      // Pad before puncturing when needed, or shorten after puncturing.
+      const puncture = pair.d - parent.d;
+      const difference = pair.n - puncture - parent.n;
+      return { source: 'U', rule: 'Upper-bound propagation', n, d, lower: null, upper,
+        parent: parent.n === 0 ? { n: 1, d: 2, upper: parent.upper, zeroLength: true } : parent,
+        puncture, shorten: Math.max(difference, 0), pad: Math.max(-difference, 0), parity: d % 2 ? null : pair };
     }
 
     function directCandidates(n, d, settings) {
@@ -139,7 +204,8 @@
     }
 
     function calculate(n, d, settings = { litsyn: true, brouwer: true, literature: true, theorems: true }, derived = true) {
-      const valid = Number.isInteger(n) && Number.isInteger(d) && n >= 1 && d >= 1 && n <= 512 && d <= 512;
+      const valid = Number.isInteger(n) && Number.isInteger(d) && n >= 1 && d >= 1
+        && n <= maxParameter && d <= maxParameter;
       const cs = valid ? directCandidates(n, d, settings) : [];
       let L = null, U = null;
       for (const claim of cs) {
@@ -148,6 +214,13 @@
       }
       if (valid) {
         const pair = math.oddPartner(n, d), index = paddingIndex(pair.d);
+        if (derived && U !== 1n) {
+          const bound = propagatedUpper(n, d, pair, settings, U);
+          if (bound) {
+            U = bound.upper;
+            cs.push(bound);
+          }
+        }
         const enabled = { L: settings.litsyn, B: settings.brouwer,
           G: grasslEnabled(settings), P: settings.literature !== false, T: settings.theorems };
         const padded = [];

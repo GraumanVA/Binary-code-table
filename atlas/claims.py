@@ -5,6 +5,7 @@ from operator import itemgetter
 import re
 
 from .math import elementary_upper
+from .upper_bounds import MAX_PARAMETER, close_upper_bounds
 
 
 def validate_literature_claims(records, citations):
@@ -61,8 +62,21 @@ def odd_pair(n, d):
     return (n, d) if d % 2 else (n - 1, d - 1)
 
 
+def upper_bound_closure(dataset):
+    """Reuse a closure when only lower bounds or citation metadata changed."""
+    seeds = {}
+    for row in (*dataset['brouwer'], *dataset.get('literature_claims', ())):
+        if row.get('active') is False or row.get('upper') is None:
+            continue
+        n, d = odd_pair(row['n'], row['d'])
+        upper = int(row['upper'])
+        if (n, d) not in seeds or upper < seeds[n, d]:
+            seeds[n, d] = upper
+    return close_upper_bounds(tuple((n, d, upper) for (n, d), upper in sorted(seeds.items())))
+
+
 def existing_bounds(dataset):
-    """Index the same direct and zero-padded lower bounds as the browser."""
+    """Index lower bounds and lazily close upper bounds as the browser does."""
     excluded = {entry['claim_id'] for entry in dataset['editorial_exclusions']}
     archive = {}
     lower_by_distance = defaultdict(list)
@@ -105,11 +119,21 @@ def existing_bounds(dataset):
                 maxima.append((n, lower))
         lower_by_distance[d] = maxima
 
+    upper_rows = None
+
     def lookup(n, d, *, include_upper=True):
+        nonlocal upper_rows
         n, d = odd_pair(n, d)
         # The internal zero-length partner only occurs for the trivial A(1,2).
         lower = 1 if d > n else 2**n if d == 1 else 2
-        upper = elementary_upper(n, d) if include_upper else None
+        upper = None
+        if include_upper:
+            if 0 <= n <= MAX_PARAMETER and 1 <= d <= MAX_PARAMETER:
+                if upper_rows is None:
+                    upper_rows, _ = upper_bound_closure(dataset)
+                upper = upper_rows[d // 2][n]
+            else:
+                upper = elementary_upper(n, d)
         eligible = archive.get(d, ())
         index = bisect_left(eligible, n, key=lambda row: row['n'])
         if index < len(eligible):
@@ -119,8 +143,6 @@ def existing_bounds(dataset):
         record = table.get((n + 1, d + 1))
         if record:
             lower = max(lower, int(record['lower']))
-            if include_upper:
-                upper = min(upper, int(record['upper']))
         grassl_lower = grassl.get((n, d))
         if grassl_lower is not None:
             lower = max(lower, grassl_lower)
@@ -129,8 +151,6 @@ def existing_bounds(dataset):
         for row in groups.get((n, d), ()):
             if row.get('lower') is not None:
                 lower = max(lower, int(row['lower']))
-            if include_upper and row.get('upper') is not None:
-                upper = min(upper, int(row['upper']))
         earlier = lower_by_distance.get(d, ())
         index = bisect_left(earlier, n, key=itemgetter(0))
         if index:

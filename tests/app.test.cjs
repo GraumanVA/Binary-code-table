@@ -44,6 +44,22 @@ test('legacy links work and mismatched snapshot links produce a visible notice',
   assert(mismatch.elements.get('snapshotNotice').textContent.includes('older-snapshot'));
 });
 
+test('the upper-bound derivation links to its parent with the same source filters', () => {
+  const page = mount('#A-29-10?grassl=0');
+  const strongest = page.elements.get('detail').innerHTML.split('<summary>Weaker source claims</summary>')[0];
+  assert.match(strongest, /Upper-bound propagation/);
+  assert.match(strongest, /A\(29,10\) ≤ 5,634/);
+  assert.match(strongest, /A\(29,10\) = A\(28,9\) by the odd\/even parity identity/);
+  assert.match(strongest, /Partition by the values in 1 coordinate/);
+  const link = strongest.match(/href="(#A-27-9\?[^"]+)"[^>]*>A\(27,9\)<\/a> ≤ 2,817/);
+  assert(link);
+  const parent = mount(link[1].replace(/&amp;/g, '&'));
+  assert.equal(parent.app.state.grassl, false);
+  assert.equal(parent.app.state.n, 27);
+  assert.equal(parent.app.state.d, 9);
+  assert.equal(parent.app.engine.calculate(27, 9, parent.app.state).U, 2817n);
+});
+
 test('parameter lookup opens the requested entry and adjusts the view', () => {
   const page = mount();
   const submit = () => page.elements.get('lookup').listeners.submit({ preventDefault() {} });

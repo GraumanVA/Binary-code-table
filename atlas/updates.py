@@ -4,6 +4,7 @@ from pathlib import Path
 
 from .dataset import build_dataset
 from .render import prepare_payload
+from .validation import validate_dataset
 
 from .paths import ROOT
 FILES = {'citations': 'data/citations.json', 'claims': 'data/literature_claims.json'}
@@ -104,7 +105,8 @@ def prepare_update(bundle, current):
 
 def validate_update_bundle(bundle):
     current = {name: json.loads(source) for name, source in read_source_files().items()}
-    files, _ = prepare_update(bundle, current)
+    files, dataset = prepare_update(bundle, current)
+    validate_dataset(dataset)
     return files
 
 
@@ -121,8 +123,7 @@ def apply_update_file(filename, *, validate_candidate=None):
         originals = read_source_files()
         current = {name: json.loads(source) for name, source in originals.items()}
         files, dataset = prepare_update(bundle, current)
-        if validate_candidate is not None:
-            validate_candidate(dataset)
+        (validate_candidate or validate_dataset)(dataset)
         for name, value in files.items():
             if same_record(value, current[name]):
                 continue

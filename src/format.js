@@ -55,7 +55,7 @@
           labels.push(side === 'lower' ? elementaryLowerLabel(claim) : claim.rule);
         } else if (claim.source === 'X') {
           labels.push(productTitles[claim.kind || 'tensor']);
-        } else if (claim.source === 'D') {
+        } else if (claim.source === 'D' || claim.source === 'U') {
           labels.push(claim.rule);
         } else {
           for (const key of referenceIds(claim, side)) {
@@ -345,9 +345,41 @@
       </div>`;
     }
 
-    const displayClaim = claim => claim.source === 'T' ? theoremClaim(claim)
+    function upperPropagation(claim, parameterHref) {
+      const { n, d, parent, puncture, shorten, pad, parity } = claim;
+      const upper = boundNumber(claim.upper, [claim], 'upper');
+      const result = `A(${n},${d}) ≤ ${upper}`;
+      const coordinates = count => `${count} coordinate${count === 1 ? '' : 's'}`;
+      const steps = [];
+      if (parity) {
+        steps.push(`Use A(${n},${d}) = A(${parity.n},${parity.d}) by the odd/even parity identity.`);
+      }
+      if (pad) {
+        steps.push(`Append ${pad} zero coordinate${pad === 1 ? '' : 's'}. The code size and minimum distance are preserved.`);
+      }
+      if (puncture) {
+        steps.push(`Puncture ${coordinates(puncture)}. The code size is preserved and the minimum distance decreases by at most ${puncture}.`);
+      }
+      if (shorten) {
+        steps.push(`Partition by the values in ${coordinates(shorten)} and delete those coordinates within each class. Distances within each class stay the same, so multiply the parent bound by 2<sup>${shorten}</sup> to bound the whole code.`);
+      }
+      if (parent.zeroLength) {
+        steps.push('There is just one binary word of length zero. Use A(0,1) = A(1,2) by the odd/even parity identity.');
+      }
+      const href = parameterHref ? parameterHref(parent.n, parent.d) : `#A-${parent.n}-${parent.d}`;
+      return `<div class="claim">
+        <div class="claim-title">${esc(claim.rule)}</div>
+        <div class="claim-result">${result}</div>${approximationNote(result)}
+        ${numberDetails(exactVal(null), upper, null, claim.upper)}
+        <div class="claim-note">Parent bound <a href="${esc(href)}">A(${parent.n},${parent.d})</a> ≤ ${esc(exactVal(parent.upper))}.</div>
+        <div class="claim-note">${steps.join(' ')}</div>
+      </div>`;
+    }
+
+    const displayClaim = (claim, parameterHref) => claim.source === 'T' ? theoremClaim(claim)
       : claim.source === 'X' ? productClaim(claim)
-      : claim.source === 'D' ? standardConstruction(claim) : importedClaim(claim);
+      : claim.source === 'D' ? standardConstruction(claim)
+      : claim.source === 'U' ? upperPropagation(claim, parameterHref) : importedClaim(claim);
     return { esc, comma, notation, exactVal, authorLabel, referenceIds,
       boundAttributions, powerForm, boundNumber, exactIntegers, displayClaim };
   }
