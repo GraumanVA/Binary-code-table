@@ -3,6 +3,7 @@
   'use strict';
   const math = root.AtlasMath || require('./math.js');
   const imports = { litsyn: true, brouwer: true, grassl: true, literature: true };
+  const factorSources = { L: 1, B: 2, G: 4, T: 8 };
 
   function grasslEnabled(settings) {
     return settings.grassl ?? (settings.literature !== false);
@@ -24,6 +25,25 @@
     const litsyn = new Map(eligible.map(row => [`${row.n},${row.d}`, row]));
     const brouwer = new Map(data.brouwer.map(row => [`${row.n},${row.d}`, row]));
     const grassl = new Map((data.grassl || []).map(row => [`${row.n},${row.d}`, row]));
+    const products = new Map();
+    const factorList = data.product_factors || [];
+    function sourceMask(trace) {
+      if (Number.isInteger(trace)) return factorSources[factorList[trace].source];
+      if (typeof trace === 'string') return 0;
+      return trace.reduce((mask, part) => mask | sourceMask(part), 0);
+    }
+    function resolveTrace(trace) {
+      if (Number.isInteger(trace)) return factorList[trace];
+      return typeof trace === 'string' ? trace : trace.map(resolveTrace);
+    }
+    const indexWitness = ([value, trace, kind]) => ({ value, trace, kind, sources: sourceMask(trace) });
+    const compactWitnesses = data.product_witnesses?.map(indexWitness);
+    for (const row of data.products || []) {
+      const [n, d] = row;
+      const key = `${n},${d}`;
+      if (!products.has(key)) products.set(key, []);
+      products.get(key).push(compactWitnesses ? compactWitnesses[row[2]] : indexWitness(row.slice(2)));
+    }
     const byDistance = new Map();
     for (const row of eligible) {
       if (!byDistance.has(row.d)) byDistance.set(row.d, []);
@@ -118,7 +138,7 @@
       if (valid) {
         const pair = math.oddPartner(n, d), index = paddingIndex(pair.d);
         const enabled = { L: settings.litsyn, B: settings.brouwer,
-          G: grasslEnabled(settings), P: settings.literature !== false };
+          G: grasslEnabled(settings), P: settings.literature !== false, T: settings.theorems };
         const padded = [];
         for (const [source, records] of Object.entries(index)) {
           if (!enabled[source]) continue;
@@ -132,6 +152,21 @@
             const padding = { fromN: fromN + d - pair.d, toN: n, d };
             for (const claim of claims) cs.push({ ...claim, upper: null, padding });
           }
+        }
+        const enabledFactors = (enabled.L ? factorSources.L : 0) | (enabled.B ? factorSources.B : 0)
+          | (enabled.G ? factorSources.G : 0) | (enabled.T ? factorSources.T : 0);
+        let product = null;
+        for (const candidate of products.get(`${pair.n},${pair.d}`) || []) {
+          if ((candidate.sources & enabledFactors) !== candidate.sources) continue;
+          const lower = candidate.kind === 'tensor' ? 2n ** BigInt(candidate.value) : BigInt(candidate.value);
+          if (L == null || lower > L) {
+            product = candidate;
+            L = lower;
+          }
+        }
+        if (product) {
+          cs.push({ source: 'X', n, d, lower: L, upper: null, kind: product.kind,
+            k: product.kind === 'tensor' ? product.value : undefined, trace: resolveTrace(product.trace) });
         }
       }
       const conflict = L != null && U != null && L > U;

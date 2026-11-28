@@ -532,6 +532,10 @@ table.matrix {
   margin-top:6px;
   overflow-wrap:anywhere
 }
+.product-derivation ul {
+  padding-inline-start:1.25em;
+  margin-block:.4em
+}
 .norecord {
   font-size:.875rem;
   color:var(--muted)

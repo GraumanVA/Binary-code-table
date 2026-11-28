@@ -1,6 +1,7 @@
 """Check the release dataset and all parameter pairs reached by its sources."""
 
 from pathlib import Path
+from math import prod
 
 from .claims import existing_bounds, odd_pair
 
@@ -26,11 +27,60 @@ def validate_source_rows(rows, source):
             raise ValueError(f'Invalid Brouwer bounds at A({n},{d})')
 
 
+def validate_products(dataset):
+    """Recalculate the parameters certified by each product derivation."""
+    factors = dataset.get('product_factors', [])
+
+    def parameters(expression):
+        if type(expression) is int:
+            if not 0 <= expression < len(factors):
+                raise ValueError('Product references an unknown factor')
+            factor = factors[expression]
+            k = factor.get('k')
+            return factor['n'], factor['d'], (1 << k if k is not None else int(factor['size'])), k
+        method, left, right = expression
+        left_n, left_d, left_size, left_k = parameters(left)
+        right_n, right_d, right_size, right_k = parameters(right)
+        dimension = None
+        if method == 'tensor' and left_k is not None and right_k is not None:
+            dimension = left_k * right_k
+            size = 1 << dimension
+        elif method == 'concatenation':
+            size = left_size ** (right_size.bit_length() - 1)
+        elif method == 'rank-one':
+            size = 1 + (left_size - 1) * (right_size - 1)
+        else:
+            raise ValueError(f'Invalid product construction: {method}')
+        return left_n * right_n, left_d * right_d, size, dimension
+
+    pairs = set()
+    for n, d, value, trace, kind in dataset.get('products', []):
+        if kind == 'tensor' and len(trace) >= 2 and all(type(index) is int for index in trace):
+            witnesses = [parameters(index) for index in trace]
+            length = prod(item[0] for item in witnesses)
+            distance = prod(item[1] for item in witnesses)
+            dimensions = [item[3] for item in witnesses]
+            if None in dimensions or value != prod(dimensions):
+                raise ValueError(f'Incorrect tensor dimension at A({n},{d})')
+        elif kind in ('concatenation', 'rank-one') and trace[0] == kind:
+            length, distance, size, _ = parameters(trace)
+            if int(value) != size:
+                raise ValueError(f'Incorrect product size at A({n},{d})')
+        else:
+            raise ValueError(f'Invalid product derivation at A({n},{d})')
+        if not (1 <= d <= n <= MAX_PARAMETER and d % 2 and length <= min(n + 1, MAX_PARAMETER)
+                and distance >= d + (length > n)):
+            raise ValueError(f'Product parameters do not support A({n},{d})')
+        pairs.add((n, d))
+    return pairs
+
+
 def validate_dataset(dataset):
     """Return a release report or raise a descriptive consistency error."""
     archive = dataset['litsyn']
     brouwer = dataset['brouwer']
     grassl = dataset.get('grassl', [])
+    products = validate_products(dataset)
     literature = [row for row in dataset.get('literature_claims', []) if row.get('active') is not False]
     validate_source_rows(archive, 'Litsyn')
     validate_source_rows(brouwer, 'Brouwer')
@@ -56,7 +106,7 @@ def validate_dataset(dataset):
     distances = {d for _, d in source_pairs}
     # Every sourced distance can inherit a lower bound at a longer length.
     # Retain explicitly sourced cells with d > n as well, including A(1,2).
-    checked_pairs = source_pairs | {(n, d) for d in distances for n in range(d, MAX_PARAMETER + 1)}
+    checked_pairs = source_pairs | products | {(n, d) for d in distances for n in range(d, MAX_PARAMETER + 1)}
     lookup = existing_bounds(dataset)
     for n, d in sorted(checked_pairs, key=lambda pair: (pair[1], pair[0])):
         lower, upper = lookup(n, d)
@@ -70,6 +120,7 @@ def validate_dataset(dataset):
         f'Excluded Litsyn rows: {len(exclusions)}',
         f'Brouwer source rows: {len(brouwer)}',
         f'Grassl source pairs: {len(grassl)}',
+        f'Parameter pairs with product-code candidates: {len(products)}',
         f'Active literature updates: {len(literature)}',
         f'Parameter pairs with source records: {len(source_pairs)}',
         f'Parameter pairs checked, including derived bounds at sourced distances: {len(checked_pairs)}',

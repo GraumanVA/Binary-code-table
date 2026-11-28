@@ -7,6 +7,7 @@ from .attribution import enrich_attribution
 from .claims import validate_literature_claims, validate_literature_consistency
 from .grassl import add_attribution, load_source
 from .paths import BUILD_DIR, DATA_DIR, SOURCE_DATA_DIR
+from .products import find_products
 
 
 def build_dataset(*, citations=None, literature_claims=None, include_grassl=True):
@@ -28,6 +29,7 @@ def build_dataset(*, citations=None, literature_claims=None, include_grassl=True
             raise ValueError(f'Unknown Grassl reference: {reference}')
         dataset['grassl'] = load_source(SOURCE_DATA_DIR, dataset)
         add_attribution(dataset['grassl'], DATA_DIR / 'grassl_references.json', dataset['citation_metadata'])
+    dataset['products'], dataset['product_factors'] = find_products(dataset)
     return dataset
 
 

@@ -17,6 +17,18 @@ def embedded_json(value):
 
 def prepare_payload(dataset=None):
     payload = dict(build_dataset() if dataset is None else dataset)
+    # A single construction often supports several cells by padding or
+    # weakening the distance. Send its factor tree once per release.
+    product_ids, product_witnesses, product_cells = {}, [], []
+    for n, d, value, trace, kind in payload['products']:
+        witness = (value, trace, kind)
+        key = json.dumps(witness, separators=(',', ':'))
+        index = product_ids.setdefault(key, len(product_witnesses))
+        if index == len(product_witnesses):
+            product_witnesses.append(witness)
+        product_cells.append((n, d, index))
+    payload['products'] = product_cells
+    payload['product_witnesses'] = product_witnesses
     payload['metadata'] = dict(payload['metadata'])
     payload['metadata'].pop('version', None)
     rules = '\n'.join((SOURCE / name).read_text(encoding='utf-8') for name in ['math.js', 'bounds.js'])
@@ -70,12 +82,13 @@ def render(dataset):
     script_urls = [publish_asset(name, (SOURCE / name).read_text(encoding='utf-8')) for name in SCRIPTS]
     worker_url = publish_asset('export-worker.bundle.js', worker_source())
     version = payload['metadata']['version']
-    bounds = {key: payload[key] for key in ['litsyn', 'brouwer', 'grassl', 'literature_claims', 'editorial_exclusions', 'code_types']}
+    bounds = {key: payload[key] for key in ['litsyn', 'brouwer', 'grassl', 'products', 'product_factors', 'product_witnesses',
+                                           'literature_claims', 'editorial_exclusions', 'code_types']}
     references = {key: payload[key] for key in ['bibliography', 'citation_metadata', 'bound_references']}
     filenames = {'bounds': f'bounds.{version}.json', 'references': f'references.{version}.json'}
     for key, contents in [('bounds', bounds), ('references', references)]:
         document = dict(contents, version=version)
-        (public_data / filenames[key]).write_text(json.dumps(document, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+        (public_data / filenames[key]).write_text(json.dumps(document, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
         emitted.add('data/' + filenames[key])
     manifest = dict(schema_version=1, version=version, metadata=payload['metadata'], files=filenames)
     manifest_text = json.dumps(manifest, indent=2, ensure_ascii=False) + '\n'

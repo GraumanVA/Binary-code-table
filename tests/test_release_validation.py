@@ -4,7 +4,7 @@ from math import floor
 
 from atlas.claims import existing_bounds
 from atlas.math import elementary_upper, hamming_upper, johnson_trace, johnson_upper
-from atlas.validation import validate_dataset
+from atlas.validation import validate_dataset, validate_products
 
 
 def release_fixture(**sources):
@@ -13,6 +13,18 @@ def release_fixture(**sources):
 
 
 class ReleaseValidationTests(unittest.TestCase):
+    def test_product_evidence_checks_exact_size_and_parity_target(self):
+        factors = [dict(n=3, k=2, d=2), dict(n=3, size='3', d=2)]
+        trace = ['concatenation', 1, ['tensor', 0, 0]]
+        row = (26, 7, '81', trace, 'concatenation')
+        self.assertEqual(validate_products(release_fixture(products=[row], product_factors=factors)), {(26, 7)})
+        wrong = (26, 7, '82', trace, 'concatenation')
+        with self.assertRaisesRegex(ValueError, 'Incorrect product size'):
+            validate_products(release_fixture(products=[wrong], product_factors=factors))
+        wrong = (25, 7, '81', trace, 'concatenation')
+        with self.assertRaisesRegex(ValueError, 'Product parameters do not support'):
+            validate_products(release_fixture(products=[wrong], product_factors=factors))
+
     def test_snapshot_refresh_accepts_new_lengths_and_distances(self):
         dataset = release_fixture(brouwer=[dict(n=100, d=30, lower='32', upper='512')])
         report = validate_dataset(dataset)

@@ -7,6 +7,11 @@
     const esc = value => String(value).replace(/[&<>"']/g, char => entities[char]);
     const comma = value => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     const exactVal = value => value == null ? '—' : comma(value);
+    const productTitles = {
+      tensor: 'Tensor product (Elias, 1954)',
+      concatenation: 'Concatenated product',
+      'rank-one': 'Rank-one tensor product',
+    };
 
     function notation(value) {
       if (value == null) return '—';
@@ -41,6 +46,8 @@
       for (const claim of claims) {
         if (claim.source === 'T') {
           labels.push(side === 'lower' && claim.lower !== claim.upper ? 'Two-word repetition code' : claim.rule);
+        } else if (claim.source === 'X') {
+          labels.push(productTitles[claim.kind || 'tensor']);
         } else {
           for (const key of referenceIds(claim, side)) {
             const label = authorLabel(key);
@@ -216,7 +223,89 @@
       </div>`;
     }
 
-    const displayClaim = claim => claim.source === 'T' ? theoremClaim(claim) : importedClaim(claim);
+    function productFactor(factor) {
+      const title = factor.k != null
+        ? `[${factor.n}, ${factor.k}, ${factor.d}]`
+        : `(${factor.n}, ${exactVal(factor.size)}, ${factor.d})`;
+      const url = factor.source === 'G'
+        ? `https://www.codetables.de/BKLC/BKLC.php?q=2&n=${factor.n}&k=${factor.k}`
+        : `#A-${factor.n}-${factor.d}`;
+      const sourceNames = { G: 'Grassl CodeTables', L: 'Litsyn archive', B: 'Brouwer’s table', P: 'Literature record' };
+      const credit = factor.name || factor.references?.map(authorLabel).filter(Boolean).join(' / ')
+        || sourceNames[factor.source];
+      const attributes = factor.source === 'G' ? ' target="_blank" rel="noopener noreferrer"' : '';
+      return `<a href="${esc(url)}"${attributes}>${esc(title)}</a>${credit ? ` · ${esc(credit)}` : ''}`;
+    }
+
+    function nonlinearProduct(trace) {
+      if (!Array.isArray(trace)) {
+        const size = trace.k == null ? BigInt(trace.size) : 2n ** BigInt(trace.k);
+        return { n: trace.n, d: trace.d, size, markup: productFactor(trace) };
+      }
+      const [method, left, right] = trace;
+      const a = nonlinearProduct(left), b = nonlinearProduct(right);
+      const n = a.n * b.n, d = a.d * b.d;
+      const [aSize, bSize] = [a.size, b.size].map(value => esc(exactVal(value)));
+      let size, calculation;
+      let labels = ['First factor', 'Second factor'];
+      if (method === 'tensor') {
+        const k1 = a.size.toString(2).length - 1, k2 = b.size.toString(2).length - 1;
+        size = 2n ** BigInt(k1 * k2);
+        calculation = `The dimensions multiply to ${k1} × ${k2} = ${k1 * k2}.`;
+      } else if (method === 'concatenation') {
+        const bits = b.size.toString(2).length - 1;
+        size = a.size ** BigInt(bits);
+        labels = ['Outer code', 'Inner code'];
+        calculation = `Stack ${bits} outer codewords and replace each column with one of 2<sup>${bits}</sup> distinct inner codewords. The resulting size is ${aSize}<sup>${bits}</sup>. Any differing row changes at least ${a.d} columns, each contributing at least ${b.d} differing coordinates.`;
+      } else {
+        size = 1n + (a.size - 1n) * (b.size - 1n);
+        calculation = `Translate each factor to contain zero. Keep zero and the distinct tensors of nonzero words, giving 1 + (${aSize} − 1) × (${bSize} − 1) codewords. Each nonzero tensor has weight at least ${d}. When two first-factor words differ, they contribute at least ${a.d} exclusive nonzero blocks of weight at least ${b.d}. When they agree, at least ${a.d} blocks repeat the second-factor difference.`;
+      }
+      const markup = `<div>${productTitles[method]} gives length ${a.n} × ${b.n} = ${n}, size ${esc(exactVal(size))}, and minimum distance at least ${a.d} × ${b.d} = ${d}.</div>
+        <ul><li><strong>${labels[0]}</strong> ${a.markup}</li><li><strong>${labels[1]}</strong> ${b.markup}</li></ul>
+        <div>${calculation}</div>`;
+      return { n, d, size, markup };
+    }
+
+    function productClaim(claim) {
+      const kind = claim.kind || 'tensor';
+      const trace = claim.trace || claim.factors;
+      const lower = boundNumber(claim.lower, [claim]);
+      let n, d, derivation;
+      if (kind === 'tensor') {
+        n = trace.reduce((value, factor) => value * factor.n, 1);
+        d = trace.reduce((value, factor) => value * factor.d, 1);
+        const expression = field => trace.map(factor => factor[field]).join(' × ');
+        derivation = `<div>Binary linear factors [length, dimension, guaranteed distance]</div>
+        <ul>${trace.map(factor => `<li>${productFactor(factor)}</li>`).join('')}</ul>
+        <div>The product has length ${expression('n')} = ${n}, dimension ${expression('k')} = ${claim.k}, and minimum distance at least ${expression('d')} = ${d}.</div>`;
+      } else {
+        ({ n, d, markup: derivation } = nonlinearProduct(trace));
+        derivation = `<div>Factors use [length, dimension, guaranteed distance] for a linear code and (length, size, guaranteed distance) for other codes.</div>${derivation}`;
+      }
+      const steps = [];
+      let length = n;
+      if (claim.n < n) {
+        steps.push(`Puncture one coordinate. This preserves the ${kind === 'tensor' ? 'dimension' : 'code size'} and reduces the guaranteed distance by at most one.`);
+      } else {
+        if (claim.d > d) {
+          steps.push('Append an overall parity bit to raise the guaranteed odd distance by one.');
+          length++;
+        }
+        if (claim.n > length) steps.push(`Append ${claim.n - length} zero coordinates to reach length ${claim.n}.`);
+      }
+      return `<div class="claim">
+        <div class="claim-title">${productTitles[kind]}</div>
+        <div class="claim-result">A(${claim.n},${claim.d}) ≥ ${lower}</div>
+        ${numberDetails(lower, exactVal(null), claim.lower, null)}
+        <div class="claim-note product-derivation">${derivation}</div>
+        ${steps.length ? `<div class="claim-note">${esc(steps.join(' '))}</div>` : ''}
+        ${kind === 'tensor' ? '<div class="cite"><a href="https://doi.org/10.1109/TIT.1954.1057464" target="_blank" rel="noopener noreferrer">Peter Elias, Error-free Coding (1954)</a></div>' : ''}
+      </div>`;
+    }
+
+    const displayClaim = claim => claim.source === 'T' ? theoremClaim(claim)
+      : claim.source === 'X' ? productClaim(claim) : importedClaim(claim);
     return { esc, comma, notation, exactVal, authorLabel, referenceIds,
       boundAttributions, powerForm, boundNumber, exactIntegers, displayClaim };
   }

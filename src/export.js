@@ -4,7 +4,9 @@
   const state = root.AtlasState || require('./state.js');
   const sourceLabel = claim => claim.source === 'L' ? 'Litsyn 1999'
     : claim.source === 'B' ? 'Brouwer 2026' : claim.source === 'G' ? 'Grassl CodeTables'
-    : claim.source === 'P' ? 'Literature update' : 'Standard theorem';
+    : claim.source === 'P' ? 'Literature update' : claim.source === 'X'
+      ? ({ tensor: 'Tensor product code', concatenation: 'Concatenated product code', 'rank-one': 'Rank-one product code' })[claim.kind]
+      : 'Standard theorem';
   const csvRow = values => values.map(value => `"${String(value).replace(/"/g, '""')}"`).join(',');
 
   async function generateCSV(engine, settings, options = {}) {

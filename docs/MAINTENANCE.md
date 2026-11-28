@@ -72,3 +72,5 @@ npm test
 ```
 
 `check` validates the sources without generating the website. `build` writes `dist/` for deployment and `build/` for local artifacts, including the offline table and validation report. Use Node 24 for the JavaScript tests. The tests use the generated site and offline edition, so build before running them.
+
+The build searches products in increasing length, because both factors of a nontrivial product are shorter than the result. It keeps intermediate constructions for later products even when other bounds are stronger at their own parameters. The release validator recalculates the factors, sizes, and distance guarantees of the published product witnesses.

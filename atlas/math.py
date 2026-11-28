@@ -4,10 +4,21 @@ from math import comb
 
 
 @cache
+def hamming_volumes(n: int) -> tuple[int, ...]:
+    volume = choose = 1
+    volumes = [volume]
+    for i in range(1, n // 2 + 1):
+        choose = choose * (n - i + 1) // i
+        volume += choose
+        volumes.append(volume)
+    return tuple(volumes)
+
+
+@cache
 def hamming_upper(n: int, d: int) -> int:
     if d > n:
         return 1
-    return (1 << n) // sum(comb(n, i) for i in range((d - 1) // 2 + 1))
+    return (1 << n) // hamming_volumes(n)[(d - 1) // 2]
 
 
 @cache
@@ -31,7 +42,7 @@ def johnson_trace(n: int, d: int) -> dict | None:
     constant_weight = 1
     for i in range(e, -1, -1):
         constant_weight = (N - i) * constant_weight // (D - i)
-    volume = sum(comb(N, i) for i in range(e + 1))
+    volume = hamming_volumes(N)[e]
     q = N // (e + 1)
     delta = comb(N, e + 1) - comb(D, e) * constant_weight
     assert delta >= 0

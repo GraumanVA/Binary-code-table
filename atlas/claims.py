@@ -84,6 +84,10 @@ def existing_bounds(dataset):
     grassl = {(row['n'], row['d']): 1 << row['k'] for row in dataset.get('grassl', [])}
     for (n, d), lower in grassl.items():
         remember_lower(n, d, lower)
+    products = {}
+    for n, d, value, _, kind in dataset.get('products', []):
+        lower = 1 << value if kind == 'tensor' else int(value)
+        products[n, d] = max(products.get((n, d), 1), lower)
     groups = {}
     for row in dataset.get('literature_claims', []):
         if row.get('active') is not False:
@@ -98,11 +102,11 @@ def existing_bounds(dataset):
                 maxima.append((n, lower))
         lower_by_distance[d] = maxima
 
-    def lookup(n, d):
+    def lookup(n, d, *, include_upper=True):
         n, d = odd_pair(n, d)
         # The internal zero-length partner only occurs for the trivial A(1,2).
         lower = 1 if d > n else 2**n if d == 1 else 2
-        upper = elementary_upper(n, d)
+        upper = elementary_upper(n, d) if include_upper else None
         eligible = archive.get(d, ())
         index = bisect_left(eligible, n, key=lambda row: row['n'])
         if index < len(eligible):
@@ -112,14 +116,16 @@ def existing_bounds(dataset):
         record = table.get((n + 1, d + 1))
         if record:
             lower = max(lower, int(record['lower']))
-            upper = min(upper, int(record['upper']))
+            if include_upper:
+                upper = min(upper, int(record['upper']))
         grassl_lower = grassl.get((n, d))
         if grassl_lower is not None:
             lower = max(lower, grassl_lower)
+        lower = max(lower, products.get((n, d), 1))
         for row in groups.get((n, d), ()):
             if row.get('lower') is not None:
                 lower = max(lower, int(row['lower']))
-            if row.get('upper') is not None:
+            if include_upper and row.get('upper') is not None:
                 upper = min(upper, int(row['upper']))
         earlier = lower_by_distance.get(d, ())
         index = bisect_left(earlier, n, key=itemgetter(0))

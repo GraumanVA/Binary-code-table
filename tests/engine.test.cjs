@@ -13,6 +13,7 @@ test('all sourced distances and derived lengths are consistent and parity-equiva
   const sources = [...data.litsyn, ...data.brouwer, ...data.grassl, ...data.literature_claims]
     .filter(row => row.active !== false && !exclusions.has(row.id));
   const sourcedPairs = sources.map(row => oddPartner(row.n, row.d));
+  for (const [n, d] of data.products) sourcedPairs.push({ n, d });
   function checkPair(n, d) {
     if (n === 0) {
       assert(!engine.calculate(1, 2).conflict);
@@ -49,6 +50,56 @@ test('parity closure works with every combination of enabled sources', () => {
   assert.equal(result.U, 5n);
   assert.deepEqual(result.cs.find(claim => claim.source === 'T').upperProof,
     { n: 33, d: 20, rule: 'Plotkin bound' });
+});
+
+test('an improving tensor product credits both factors and its parity derivation', () => {
+  const engine = createEngine(data);
+  const prior = createEngine({ ...data, products: [] });
+  const result = engine.calculate(512, 64);
+  assert.equal(result.L, 2n ** 139n);
+  assert(result.L > prior.calculate(512, 64).L);
+  assert.equal(result.U, prior.calculate(512, 64).U);
+  const claim = result.cs.find(item => item.source === 'X');
+  assert.deepEqual(claim.trace.map(({ n, k, d }) => [n, k, d]), [[2, 1, 2], [256, 139, 32]]);
+  const formatter = createFormatters(data);
+  const details = formatter.displayClaim(claim);
+  assert(details.includes('[2, 1, 2]'));
+  assert(details.includes('[256, 139, 32]'));
+  assert(details.includes('10.1109/TIT.1954.1057464'));
+  const partner = engine.calculate(511, 63);
+  assert.equal(partner.L, result.L);
+  assert(formatter.displayClaim(partner.cs.find(item => item.source === 'X')).includes('Puncture one coordinate'));
+  const withoutGrassl = engine.calculate(512, 64, { litsyn: true, grassl: false, theorems: true });
+  assert(withoutGrassl.cs.filter(item => item.source === 'X')
+    .every(item => item.trace.flat(Infinity).every(factor => factor.source !== 'G')));
+  const tied = createEngine({ ...data, literature_claims: [{ n: 512, d: 64, lower: String(result.L) }] });
+  assert(!tied.calculate(512, 64).cs.some(item => item.source === 'X'));
+});
+
+test('the released table displays multi-factor and nonlinear construction witnesses', () => {
+  const engine = createEngine(data);
+  const formatter = createFormatters(data);
+  const winner = (n, d) => engine.calculate(n, d).cs.find(claim => claim.source === 'X');
+  const tripleProduct = createEngine({ ...data, grassl: [], litsyn: [], brouwer: [],
+    product_factors: [{ n: 3, d: 2, k: 2, source: 'T' }],
+    products: [[26, 7, 8, [0, 0, 0], 'tensor']] });
+  const tensor = tripleProduct.calculate(27, 8).cs.find(claim => claim.source === 'X');
+  assert.equal(tensor.lower, 256n);
+  const details = formatter.displayClaim(tensor);
+  assert.equal((details.match(/<li>/g) || []).length, 3);
+  const concatenated = winner(67, 39);
+  assert.equal(concatenated.kind, 'concatenation');
+  assert.equal(concatenated.lower, 6n);
+  assert.equal(concatenated.trace.flat(Infinity).filter(factor => typeof factor === 'object').length, 3);
+  const nonlinearDetails = formatter.displayClaim(concatenated);
+  assert(nonlinearDetails.includes('Outer code'));
+  assert(nonlinearDetails.includes('(17, 6, 10)'));
+  const factors = [{ n: 3, d: 2, size: '3', source: 'L' }, { n: 3, d: 2, size: '3', source: 'B' }];
+  const rankOne = createEngine({ ...data, grassl: [], litsyn: [], brouwer: [], product_factors: factors,
+    products: [[8, 3, '5', ['rank-one', 0, 1], 'rank-one']] });
+  const rankClaim = rankOne.calculate(9, 4).cs.find(claim => claim.source === 'X');
+  assert.equal(rankClaim.lower, 5n);
+  assert(formatter.displayClaim(rankClaim).includes('Rank-one tensor product'));
 });
 
 test('Grassl supports the lower bound on both sides of parity and credits the construction', () => {
