@@ -11,3 +11,13 @@ Enter a length and distance to jump directly to an entry. Each cell shows exact 
 For example, [A(30,19)](https://graumanva.github.io/Binary-code-table/#A-30-19) is exactly 4. A binary linear code with parameters [30,2,20] gives four words, and the Plotkin bound limits the size to four. [Code construction](https://www.codetables.de/BKLC/BKLC.php?q=2&n=30&k=2)
 
 To propose a new bound or citation, open **Update this entry** from the relevant cell. See the [maintainer guide](docs/MAINTENANCE.md), [publishing guide](docs/PUBLISHING.md), and [source notes](NOTICE.md).
+
+### License
+
+The original source code of A(n,d) Atlas is licensed under the [MIT License](LICENSE).
+
+Third-party data and materials incorporated into this project remain subject to their respective rights and licensing conditions. The MIT License does not supersede these conditions.
+
+Mathematical results and bounds obtained from external sources are attributed to their respective authors through the references and provenance information provided by the Atlas.
+
+If you use A(n,d) Atlas in academic research, please cite the project using the information provided in [CITATION.cff](CITATION.cff) and cite the relevant original publications where appropriate.
