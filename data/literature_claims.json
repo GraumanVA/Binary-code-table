@@ -278,5 +278,21 @@
       "litsyn-mounits2007"
     ],
     "lower_source_locator": "Section 3, Table 2: 1021273028302258920 times 2^443 words."
+  },
+  {
+    "id": "PAPER-GRAUMAN2026-64-5",
+    "n": 64,
+    "d": 5,
+    "lower": "4644337115725824",
+    "lower_references": ["grauman2026"],
+    "lower_source_locator": "Five-coordinate switching at length 4^3 gives (33/32) times the Preparata cardinality 2^52, or 33 times 2^47."
+  },
+  {
+    "id": "PAPER-GRAUMAN2026-256-5",
+    "n": 256,
+    "d": 5,
+    "lower": "1822061035552708839882775547641134719447092768652982050562906395083014144",
+    "lower_references": ["grauman2026"],
+    "lower_source_locator": "Five-coordinate switching at length 4^4 gives (33/32) times the Preparata cardinality 2^240, or 33 times 2^235."
   }
 ]

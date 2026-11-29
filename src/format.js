@@ -107,14 +107,12 @@
       return `<details class="exact-values"><summary>Exact integers</summary>${values}</details>`;
     }
 
-    function numberDetails(lower, upper, lowerValue, upperValue, lowerLabel = 'Lower bound') {
-      return lower !== esc(exactVal(lowerValue)) || upper !== esc(exactVal(upperValue))
-        ? exactIntegers([[lowerLabel, lowerValue], ['Upper bound', upperValue]]) : '';
-    }
-
-    function approximationNote(text) {
-      return text.includes('≈')
-        ? '<div class="claim-note">Approximate display; use Exact integers for the full bounds.</div>' : '';
+    function claimResult(result, lower, upper) {
+      const exact = [
+        lower != null ? `Lower bound: ${exactVal(lower)}` : '',
+        upper != null ? `Upper bound: ${exactVal(upper)}` : '',
+      ].filter(Boolean).join('\n');
+      return `<div class="claim-result" title="${esc(exact)}">${result}</div>`;
     }
 
     function johnsonCalculation(claim) {
@@ -150,8 +148,7 @@
         ? refinedUpperCalculation(claim) : johnsonCalculation(claim);
       return `<div class="claim">
         <div class="claim-title">${esc(title)}</div>
-        <div class="claim-result">${result}</div>${approximationNote(result)}
-        ${numberDetails(lower, upper, claim.lower, claim.upper)}
+        ${claimResult(result, claim.lower, claim.upper)}
         ${note}${comparison}
       </div>`;
     }
@@ -283,17 +280,14 @@
         : claim.source === 'G'
           ? `Binary linear code [${esc(claim.record.code_n)}, ${esc(claim.record.k)}, ${esc(claim.record.code_d)}] with 2<sup>${esc(claim.record.k)}</sup> codewords.`
           : claim.source === 'P'
-            ? `Literature record ${esc(claim.record.id)}.`
+            ? ''
             : 'Imported via Brouwer’s table (2026); paper and communication credits are listed below.';
-      const exact = archived
-        ? (lower !== esc(exactVal(original)) ? exactIntegers([['Archived lower bound', original]]) : '')
-        : numberDetails(lower, upper, claim.lower, claim.upper);
       const title = claim.source === 'B' ? 'Imported table claim'
         : esc(boundAttributions([claim], claim.lower != null ? 'lower' : 'upper'));
       const derived = claim.parity || claim.implied || claim.padding ? '<span class="claim-derived"> · derived</span>' : '';
       return `<div class="claim">
-        <div class="claim-title">${title}${derived}</div><div class="claim-result">${result}</div>
-        ${approximationNote(result)}${exact}<div class="claim-meta">${provenance}</div>
+        <div class="claim-title">${title}${derived}</div>${claimResult(result, original, claim.upper)}
+        ${provenance ? `<div class="claim-meta">${provenance}</div>` : ''}
         ${derivations.length ? `<div class="claim-note">${esc(derivations.join(' '))}</div>` : ''}
         <div class="cite">${citations(claim)}</div>
       </div>`;
@@ -372,8 +366,7 @@
       }
       return `<div class="claim">
         <div class="claim-title">${productTitles[kind]}</div>
-        <div class="claim-result">A(${claim.n},${claim.d}) ≥ ${lower}</div>
-        ${numberDetails(lower, exactVal(null), claim.lower, null)}
+        ${claimResult(`A(${claim.n},${claim.d}) ≥ ${lower}`, claim.lower, null)}
         <div class="claim-note product-derivation">${derivation}</div>
         ${steps.length ? `<div class="claim-note">${esc(steps.join(' '))}</div>` : ''}
         ${kind === 'tensor' ? '<div class="cite"><a href="https://doi.org/10.1109/TIT.1954.1057464" target="_blank" rel="noopener noreferrer">Peter Elias, Error-free Coding (1954)</a></div>' : ''}
@@ -414,8 +407,7 @@
         ? `<div class="claim-note">Use A(${n},${d}) = A(${originN},${originD}) by the odd/even parity identity.</div>` : '';
       const result = `A(${originN},${originD}) ≥ ${size}`;
       return `<div class="claim">
-        <div class="claim-title">${esc(claim.rule)}</div><div class="claim-result">${result}</div>${approximationNote(result)}
-        ${numberDetails(size, exactVal(null), lower, null)}
+        <div class="claim-title">${esc(claim.rule)}</div>${claimResult(result, lower, null)}
         <div class="claim-note">${esc(explanation)}</div>${parity}${padded}<div class="cite">${citations(claim)}</div>
       </div>`;
     }
@@ -455,8 +447,7 @@
         : ['https://magma.maths.usyd.edu.au/magma/handbook/text/1979', 'Magma Handbook'];
       return `<div class="claim">
         <div class="claim-title">${esc(claim.rule)}</div>
-        <div class="claim-result">A(${n},${d}) ≥ ${lower}</div>
-        ${numberDetails(lower, exactVal(null), claim.lower, null)}
+        ${claimResult(`A(${n},${d}) ≥ ${lower}`, claim.lower, null)}
         ${inputs}<div class="claim-note">${explanations[method]}</div>${parity}
         <div class="cite"><a href="${source[0]}" target="_blank" rel="noopener noreferrer">${source[1]}</a></div>
       </div>`;
@@ -489,8 +480,7 @@
       const href = parameterHref ? parameterHref(parent.n, parent.d) : `#A-${parent.n}-${parent.d}`;
       return `<div class="claim">
         <div class="claim-title">${esc(claim.rule)}</div>
-        <div class="claim-result">${result}</div>${approximationNote(result)}
-        ${numberDetails(exactVal(null), upper, null, claim.upper)}
+        ${claimResult(result, null, claim.upper)}
         <div class="claim-note">Parent bound <a href="${esc(href)}">A(${parent.n},${parent.d})</a> ≤ ${esc(exactVal(parent.upper))}.</div>
         <div class="claim-note">${steps.join(' ')}</div>
       </div>`;

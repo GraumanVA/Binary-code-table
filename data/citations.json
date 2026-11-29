@@ -988,7 +988,7 @@
       "Vladislav Grauman"
     ],
     "year": "2026",
-    "citation": "Vladislav Grauman. Binary code of length 16 and minimum distance 5 with 260 codewords, linked from Brouwer's table. Extending by a parity bit gives A(17,6) ≥ 260.",
+    "citation": "Vladislav Grauman. Five-coordinate switching of Preparata codes and a 260-word binary code of length 16. Zenodo, 2026.",
     "url": "https://doi.org/10.5281/zenodo.24542886"
   },
   "gupta2026": {

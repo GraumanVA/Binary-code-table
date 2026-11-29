@@ -2,6 +2,19 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { mount } = require('./dom-helper.cjs');
 
+test('the Preparata entries show exact integers once and credit the source', () => {
+  const page = mount('#A-64-5');
+  for (const [n, expected] of [[64, 33n << 47n], [256, 33n << 235n]]) {
+    page.app.choose(n, 5);
+    const markup = page.elements.get('detail').innerHTML;
+    const [summary, sources] = markup.split('<div class="detail-content">');
+    assert.match(summary, /<summary>Exact integers<\/summary>/);
+    assert(summary.includes(expected.toLocaleString('en-US')));
+    assert.doesNotMatch(sources, /Exact integers|Literature record|PAPER-GRAUMAN/);
+    assert.match(sources, /Five-coordinate switching of Preparata codes/);
+  }
+});
+
 test('filters apply during an invalid range draft, including CSV exports', async () => {
   const page = mount();
   page.elements.get('nEnd').value = '1';
