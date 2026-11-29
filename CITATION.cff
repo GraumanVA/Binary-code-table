@@ -11,6 +11,7 @@ authors:
     orcid: 'https://orcid.org/0009-0001-9377-2987'
 repository-code: 'https://github.com/graumanva/Binary-code-table'
 url: 'https://graumanva.github.io/Binary-code-table/'
+doi: 10.5281/zenodo.24663459
 abstract: >-
   A computational database of lower and upper bounds on the
   maximum cardinality A(n,d) of binary codes of length n and

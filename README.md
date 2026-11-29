@@ -1,5 +1,8 @@
 # A(n,d) Atlas
 
+[![Validate and publish GitHub Pages](https://github.com/graumanva/Binary-code-table/actions/workflows/pages.yml/badge.svg)](https://github.com/graumanva/Binary-code-table/actions/workflows/pages.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24663459.svg)](https://doi.org/10.5281/zenodo.24663459)
+
 [Open the binary code bounds table](https://graumanva.github.io/Binary-code-table/)
 
 For binary words of length $n$, **A(n,d)** is the largest number of words you can choose so that every pair differs in at least $d$ coordinates. A construction gives a lower bound on that number. An impossibility result gives an upper bound. Where the two meet, the answer is exact.
