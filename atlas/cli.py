@@ -4,6 +4,7 @@ from pathlib import Path
 
 from .dataset import build_dataset, write_snapshot
 from .distribution import package
+from .export import verify_release, write_release
 from .grassl import import_snapshot
 from .paths import BUILD_DIR, ROOT, SOURCE_DATA_DIR
 from .render import render
@@ -34,6 +35,11 @@ def main(argv=None):
     import_grassl = commands.add_parser('import-grassl', help='import a saved complete binary CodeTables page')
     import_grassl.add_argument('filename', type=Path)
     import_grassl.add_argument('--captured', required=True, metavar='YYYY-MM-DD', help='capture date of the saved page')
+    export = commands.add_parser('export', help='write a data release from the last build and verify it')
+    export.add_argument('--release', metavar='VERSION', help='release version (default: today, YYYY.MM.DD)')
+    export.add_argument('--output', type=Path, help='output directory (default: build/release/data)')
+    verify = commands.add_parser('verify-release', help='check a data release using only its own files')
+    verify.add_argument('directory', type=Path)
     server = commands.add_parser('serve', help='rebuild and serve a local HTTP server')
     server.add_argument('--port', type=int, default=8000)
     args = parser.parse_args(argv)
@@ -42,6 +48,14 @@ def main(argv=None):
         if args.command == 'import-grassl':
             count = import_snapshot(args.filename, SOURCE_DATA_DIR, args.captured)
             print(f'Saved {count:,} Grassl source cells under data/sources/.')
+            return
+        if args.command == 'export':
+            output, metadata = write_release(args.output, args.release)
+            print(f"Wrote data release {metadata['release']} to {output}.")
+            print('\n'.join(verify_release(output)))
+            return
+        if args.command == 'verify-release':
+            print('\n'.join(verify_release(args.directory)))
             return
         if args.command == 'check':
             print(validate_dataset(build_dataset()).rstrip())

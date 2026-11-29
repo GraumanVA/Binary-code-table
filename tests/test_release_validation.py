@@ -39,6 +39,19 @@ class ReleaseValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Invalid Schrijver test vector'):
             psd_constraint(29, 14, [0, 0, 0, 1])
 
+    def test_release_checks_reject_wrong_derivations(self):
+        from atlas.export import bibtex, check_derivation
+        table = {(5, 3): (4, 4), (6, 3): (8, 8)}
+        bounds = lambda n, d: table[n, d]
+        check_derivation('upper', 6, 3, 8, {'method': 'shortening', 'parents': [{'cell': [5, 3]}]}, bounds, {})
+        with self.assertRaisesRegex(ValueError, 'Shortening step fails'):
+            check_derivation('upper', 6, 3, 7, {'method': 'shortening', 'parents': [{'cell': [5, 3]}]}, bounds, {})
+        with self.assertRaisesRegex(ValueError, 'Elementary'):
+            check_derivation('upper', 6, 3, 7, {'method': 'elementary'}, bounds, {})
+        with self.assertRaisesRegex(ValueError, 'does not supply'):
+            check_derivation('lower', 6, 3, 8, {'method': 'plotkin', 'parents': [{'cell': [5, 3], 'size': '5'}]}, bounds, {})
+        self.assertIn(r'A \& B', bibtex('x', {'authors': ['A'], 'citation': 'A & B'}))
+
     def test_delsarte_certificate_checks_signs_and_rounds_exactly(self):
         self.assertEqual(load_certificates('[[5, 4, 3, [[1, 1]]]]'),
                          ((5, 4, '2', '3', ((1, '1'),)),))
