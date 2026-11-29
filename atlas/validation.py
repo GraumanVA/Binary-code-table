@@ -76,15 +76,30 @@ def validate_products(dataset):
 
 def validate_constructions(dataset):
     baseline = existing_bounds(dict(dataset, constructions=[]))
+    filter_baseline = existing_bounds(dict(dataset, constructions=[], literature_claims=[], lower_families=[]))
     pairs = set()
-    for n, d, value, method, length, distance, parents in dataset.get('constructions', []):
+    verified = []
+    for n, d, value, method, length, distance, parents, *extra in dataset.get('constructions', []):
         if (not (1 <= d <= n <= MAX_PARAMETER and d % 2 and 1 <= distance <= length <= MAX_PARAMETER)
                 or odd_pair(length, distance) != (n, d)):
             raise ValueError(f'Invalid {method} target A({n},{d})')
         size = int(value)
-        if any(not 1 <= b <= a <= MAX_PARAMETER or not 2 <= int(bound) <= baseline(a, b, include_upper=False)[0]
-               for a, b, bound in parents):
-            raise ValueError(f'Unsupported {method} parent at A({n},{d})')
+        dependencies = extra[0] if extra else (None,) * len(parents)
+        if len(extra) > 1 or not isinstance(dependencies, (list, tuple)) or len(dependencies) != len(parents):
+            raise ValueError(f'Invalid {method} dependencies at A({n},{d})')
+        for (a, b, bound), dependency in zip(parents, dependencies):
+            if not 1 <= b <= a <= MAX_PARAMETER or int(bound) < 2:
+                raise ValueError(f'Invalid {method} parent at A({n},{d})')
+            if dependency is None:
+                supported = baseline(a, b, include_upper=False)[0]
+            elif type(dependency) is int and 0 <= dependency < len(verified):
+                target, supported = verified[dependency]
+                if target != odd_pair(a, b):
+                    raise ValueError(f'Wrong {method} parent dependency at A({n},{d})')
+            else:
+                raise ValueError(f'Invalid {method} parent dependency at A({n},{d})')
+            if int(bound) > supported:
+                raise ValueError(f'Unsupported {method} parent at A({n},{d})')
         if method == 'gilbert' and not parents:
             radius = distance - 1
             space = 1 << length
@@ -99,17 +114,31 @@ def validate_constructions(dataset):
             expected = int(bound)
             if method == 'shortening':
                 expected = (expected + (1 << removed) - 1) >> removed
+        elif method in ('padding', 'distance-weakening') and len(parents) == 1:
+            a, b, bound = parents[0]
+            valid = a < length and b == distance if method == 'padding' else a == length and b > distance
+            if not valid:
+                raise ValueError(f'Invalid {method} parent at A({n},{d})')
+            expected = int(bound)
         elif method in ('direct-sum', 'plotkin') and len(parents) == 2:
             (a, b, first), (c, e, second) = parents
             minimum = min(2 * b, e) if method == 'plotkin' else min(b, e)
-            if a + c != length or minimum < distance or (method == 'plotkin' and a != c):
+            if a + c != length or minimum < distance or (method == 'plotkin' and a > c):
                 raise ValueError(f'Invalid {method} factors at A({n},{d})')
             expected = int(first) * int(second)
+        elif method in ('rank-one', 'concatenation') and len(parents) == 2:
+            (a, b, first), (c, e, second) = parents
+            if a * c != length or b * e < distance:
+                raise ValueError(f'Invalid {method} factors at A({n},{d})')
+            first, second = int(first), int(second)
+            expected = (1 + (first - 1) * (second - 1) if method == 'rank-one'
+                        else first ** (second.bit_length() - 1))
         else:
             raise ValueError(f'Invalid construction at A({n},{d}): {method}')
-        if size != expected or size <= baseline(n, d, include_upper=False)[0]:
+        if size != expected or size <= filter_baseline(n, d, include_upper=False)[0]:
             raise ValueError(f'Incorrect or non-improving {method} lower bound at A({n},{d})')
         pairs.add((n, d))
+        verified.append(((n, d), size))
     return pairs
 
 

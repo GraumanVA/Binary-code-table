@@ -20,7 +20,7 @@ test('reference edits preserve fingerprints and bound updates round-trip in the 
   assert.equal(bundle.changes.claims[0].after.lower, '6144');
   assert.equal(bundle.changes.claims[0].before, null);
   assert.deepEqual(bundle.changes.citations.map(change => change.key), ['shek89']);
-  assert.equal(original.claims.length, 0);
+  assert.deepEqual(original.claims, data.literature_claims);
 });
 
 test('editor rejects contradictory parity bounds, unknown references and imprecise numbers', () => {
@@ -32,9 +32,10 @@ test('editor rejects contradictory parity bounds, unknown references and impreci
   const first = Model.saveClaim(data, draft, null, claim());
   assert.throws(() => Model.saveClaim(data, first.draft, null, claim({ n: 18, d: 4, lower: '', upper: '6000' })), /Conflicting/);
   const inactive = Model.saveClaim(data, draft, null, claim({ lower: '999999', active: false }));
-  assert.equal(inactive.draft.claims[0].active, false);
+  assert.equal(inactive.draft.claims.find(row => row.id === inactive.id).active, false);
   const exact = '9007199254740993';
-  assert.equal(Model.saveClaim(data, draft, null, claim({ n: 512, d: 1, lower: exact })).draft.claims[0].lower, exact);
+  const large = Model.saveClaim(data, draft, null, claim({ n: 512, d: 1, lower: exact }));
+  assert.equal(large.draft.claims.find(row => row.id === large.id).lower, exact);
 });
 
 test('legacy and foreign bundles are checked, while per-record bundles survive unrelated updates', () => {
@@ -75,7 +76,7 @@ test('forms draft side-specific evidence, show changes, and recover a patch afte
   q('claimUpper').value = '6551'; q('upperLocator').value = 'Table 2';
   q('upperReferences').options.find(option => option.value === 'tseng2023').selected = true;
   q('claimForm').submit();
-  assert.equal(page.app.getDraft().claims.length, 1);
+  assert.equal(page.app.getDraft().claims.length, data.literature_claims.length + 1);
   assert.equal(q('claimFeedback').textContent, 'Saved to draft.');
   q('downloadBundle').click();
   const bundle = JSON.parse(await page.downloads[0].blob.text());
@@ -92,7 +93,7 @@ test('forms draft side-specific evidence, show changes, and recover a patch afte
   assert.deepEqual(restored.app.getDraft().claims, page.app.getDraft().claims);
   assert.equal(restored.elements.get('claimLower').value, '6144');
   q('claimUpper').value = '6000'; q('claimForm').submit();
-  assert.equal(page.app.getDraft().claims[0].upper, '6551');
+  assert.equal(page.app.getDraft().claims.find(claim => claim.id === row.id).upper, '6551');
   assert(q('claimFeedback').classes.has('editor-error'));
 });
 

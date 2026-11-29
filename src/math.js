@@ -55,6 +55,70 @@
       return johnsonCache.get(key);
     }
 
+    function volumeBinomial(n, k) {
+      const index = Math.min(k, n - k), volumes = hammingVolumes(n);
+      return index === 0 ? 1n : volumes[index] - volumes[index - 1];
+    }
+
+    function improvedJohnson(n, d) {
+      // Mounits, Etzion and Litsyn (2007), equation (3), with the
+      // nested-floor constant-weight bounds for both auxiliary terms.
+      const e = (d - 1) / 2, N = n + 1, D = d + 1;
+      let constantWeight = 1n;
+      for (let i = e + 1; i >= 0; i--) {
+        constantWeight = BigInt(N - i) * constantWeight / BigInt(D - i);
+      }
+      const q = BigInt(Math.floor(N * Math.floor(n / (e + 1)) / (e + 2)));
+      const volume = hammingVolumes(n)[e];
+      const delta = volumeBinomial(N, e + 2) - volumeBinomial(D, e + 2) * constantWeight;
+      if (delta < 0n) throw new Error('Invalid improved Johnson correction');
+      const upper = (1n << BigInt(n)) * q / (volume * q + delta);
+      return { n, d, upper, rule: 'Improved Johnson bound',
+        upperRefinement: { kind: 'improved-johnson', e, constantWeight, q, volume, delta } };
+    }
+
+    function parityElias(n, d, current) {
+      // Extend to an even-weight code at (N,D). Averaging over centers
+      // of parity r counts exactly V(n,r) centers per codeword.
+      const N = n + 1, D = d + 1, nd = N * D;
+      const space = 1n << BigInt(n), volumes = hammingVolumes(n);
+      let best = current;
+      for (let radius = 0; radius <= N / 2; radius++) {
+        const denominator = nd - 2 * radius * (N - radius);
+        if (denominator <= 0) break;
+        const ballCap = Math.floor(nd / denominator), ballVolume = volumes[radius];
+        const numerator = space * BigInt(ballCap);
+        // This comparison skips the division when the rounded cap cannot win.
+        if (numerator >= best.upper * ballVolume) continue;
+        const upper = numerator / ballVolume;
+        best = { n: N, d: D, upper, rule: 'Elias–Bassalygo bound',
+          upperRefinement: { kind: 'elias', radius, ballVolume, ballCap, denominator } };
+      }
+      return best;
+    }
+
+    function haas(n, current) {
+      let best = current;
+      const length = BigInt(n + 1);
+      for (let k = 1; k <= (n + 1) / 2; k++) {
+        const K = BigInt(k), t = 1n << BigInt(n - k);
+        const c = (t + K + length - 1n) / length;
+        const remainder = c * length - t - K;
+        const s = remainder < K ? remainder : K;
+        const upper = (((2n * c - 1n) * K - s) << BigInt(k - 1)) / K;
+        if (upper < best.upper) best = { n, d: 3, upper, rule: 'Haas bound',
+          upperRefinement: { kind: 'haas', k, c, s } };
+      }
+      return best;
+    }
+
+    function refineUpper(n, d, current) {
+      if (d < 3 || d > n) return current;
+      const improved = improvedJohnson(n, d);
+      const best = parityElias(n, d, improved.upper < current.upper ? improved : current);
+      return d === 3 ? haas(n, best) : best;
+    }
+
     function boundBeforeJohnson(n, d) {
       const result = { n, d, lower: 2n };
       if (d > n) return { ...result, lower: 1n, upper: 1n, rule: 'Distance exceeds length' };
@@ -65,9 +129,11 @@
       const radius = Math.floor((d - 1) / 2);
       const hammingUpper = (2n ** BigInt(n)) / hammingVolumes(n)[radius];
       if (hammingUpper < upper) { upper = hammingUpper; rule = 'Hamming (sphere-packing) bound'; }
-      if (2 * d > n) {
-        const plotkin = BigInt(2 * d) / BigInt(2 * d - n);
-        if (plotkin < upper) { upper = plotkin; rule = 'Plotkin bound'; }
+      if (2 * d >= n) {
+        const divisor = 2 * d - n;
+        const plotkin = divisor ? 2n * (BigInt(d) / BigInt(divisor)) : BigInt(2 * n);
+        if (plotkin < upper) return { ...result, upper: plotkin, rule: 'Plotkin bound', hammingUpper,
+          upperRefinement: { kind: 'plotkin', divisor } };
       }
       return { ...result, upper, rule, hammingUpper };
     }
@@ -77,7 +143,7 @@
       if (base.hammingUpper == null) return base;
       const johnson = johnsonBound(n, d);
       return johnson.upper < base.upper
-        ? { ...base, upper: johnson.upper, rule: 'Johnson bound', johnson }
+        ? { n, d, lower: base.lower, hammingUpper: base.hammingUpper, upper: johnson.upper, rule: 'Johnson bound', johnson }
         : { ...base, johnson };
     }
 
@@ -91,7 +157,8 @@
       // Both parity partners use the same Johnson calculation. The numeric
       // sweep does not need to retain the calculation for the detail panel.
       const johnsonUpper = evaluateJohnson(N, D).upper;
-      return johnsonUpper < baseUpper ? johnsonUpper : baseUpper;
+      const upper = johnsonUpper < baseUpper ? johnsonUpper : baseUpper;
+      return refineUpper(N, D, { upper }).upper;
     }
 
     function elementaryBound(n, d) {
@@ -99,7 +166,8 @@
       if (!pairCache.has(key)) {
         const a = directBound(odd.n, odd.d);
         const b = directBound(odd.n + 1, odd.d + 1);
-        pairCache.set(key, { a, b, winner: b.upper < a.upper ? b : a });
+        const winner = refineUpper(odd.n, odd.d, b.upper < a.upper ? b : a);
+        pairCache.set(key, { a, b, winner });
       }
       const { a, b, winner } = pairCache.get(key);
       const viaParity = winner.n !== n || winner.d !== d;
@@ -112,6 +180,7 @@
         source: 'T', originN: n, originD: d, lower, upper: winner.upper,
         rule: winner.rule + (viaParity ? ' via parity identity' : ''),
         upperProof: { n: winner.n, d: winner.d, rule: winner.rule },
+        upperRefinement: winner.upperRefinement,
         hammingUpper: local.hammingUpper, johnson: local.johnson,
         note: `Elementary bounds are evaluated at both parity-equivalent pairs and the smallest upper bound is retained.${relation}`,
       };

@@ -4,11 +4,20 @@ import json
 
 from .archives import parse_archive, parse_bibliography
 from .attribution import enrich_attribution
-from .claims import validate_literature_claims, validate_literature_consistency
+from .claims import existing_bounds, validate_literature_claims, validate_literature_consistency
 from .constructions import find_constructions
+from .derksen import derksen_bounds
 from .grassl import add_attribution, load_source
+from .matrix_codes import MATRIX_REFERENCES, iter_matrix_bounds
 from .paths import BUILD_DIR, DATA_DIR, SOURCE_DATA_DIR
 from .products import find_products
+
+
+DERKSEN_REFERENCE = {
+    'authors': ['Derksen'], 'year': '2004',
+    'citation': 'Harm Derksen. Error-Correcting Codes and B_h-Sequences. IEEE Transactions on Information Theory 50(3) (2004), 476–485. Lemma 6, Theorems 5 and 7, equation (3).',
+    'url': 'https://arxiv.org/abs/math/0311385', 'kind': 'paper',
+}
 
 
 def build_dataset(*, citations=None, literature_claims=None, include_grassl=True):
@@ -21,6 +30,8 @@ def build_dataset(*, citations=None, literature_claims=None, include_grassl=True
     for source in ['litsyn', 'brouwer']:
         dataset['metadata'][source]['records'] = len(dataset[source])
     dataset = enrich_attribution(dataset, references=citations)
+    for identifier, reference in {**MATRIX_REFERENCES, 'derksen2004': DERKSEN_REFERENCE}.items():
+        dataset['citation_metadata'].setdefault(identifier, reference)
     records = literature_claims if literature_claims is not None else json.loads((DATA_DIR / 'literature_claims.json').read_text(encoding='utf-8'))
     dataset['literature_claims'] = validate_literature_claims(records, dataset['citation_metadata'])
     validate_literature_consistency(dataset)
@@ -31,6 +42,17 @@ def build_dataset(*, citations=None, literature_claims=None, include_grassl=True
         dataset['grassl'] = load_source(SOURCE_DATA_DIR, dataset)
         add_attribution(dataset['grassl'], DATA_DIR / 'grassl_references.json', dataset['citation_metadata'])
     dataset['products'], dataset['product_factors'] = find_products(dataset)
+    imported_bounds = existing_bounds(dataset)
+    dataset['lower_families'] = [
+        (n, d, str(value), witness['method'], witness)
+        for n, d, value, witness in iter_matrix_bounds()
+        if value > imported_bounds(n, d, include_upper=False)[0]
+    ]
+    dataset['lower_families'].extend(
+        (n, d, str(value), 'derksen', {**witness, 'length': n + 1, 'distance': d + 1, 'references': ['derksen2004']})
+        for n, d, value, witness in derksen_bounds()
+        if value > imported_bounds(n, d, include_upper=False)[0]
+    )
     dataset['constructions'] = list(find_constructions(dataset))
     return dataset
 

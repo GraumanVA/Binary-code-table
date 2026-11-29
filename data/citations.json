@@ -1265,5 +1265,19 @@
     "year": "1995",
     "citation": "M. Morii, T. Yoshimura, and Y. Itoh. Binary [233,30,88] BCH code. Email communication, February–March 1995, credited in Brouwer’s table as reproduced by CodeTables.de.",
     "url": "https://www.codetables.de/BKLC/BKLC.php?q=2&n=233&k=30"
+  },
+  "yu-et-al2024": {
+    "authors": ["Yu", "Zhu", "Chen", "Li", "Zhang"],
+    "year": "2024",
+    "citation": "Cong Yu, Shixin Zhu, Hao Chen, Yang Li, and Xiuyu Zhang. New record-breaking binary linear codes constructed from group codes. arXiv:2412.15551, 20 December 2024.",
+    "url": "https://arxiv.org/abs/2412.15551",
+    "kind": "paper"
+  },
+  "seddas-et-al2026": {
+    "authors": ["Seddas", "Shashkov", "Viazovska", "Abbe"],
+    "year": "2026",
+    "citation": "Amal Seddas, Vladyslav Shashkov, Maryna Viazovska, and Emmanuel Abbe. Evolving Towards Better Codes: LLM-Guided Search for High-Distance Binary Linear Codes. arXiv:2609.37056, 29 September 2026.",
+    "url": "https://arxiv.org/abs/2609.37056",
+    "kind": "paper"
   }
 }

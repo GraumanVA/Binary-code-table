@@ -48,9 +48,9 @@ test('the upper-bound derivation links to its parent with the same source filter
   const page = mount('#A-29-10?grassl=0');
   const strongest = page.elements.get('detail').innerHTML.split('<summary>Weaker source claims</summary>')[0];
   assert.match(strongest, /Upper-bound propagation/);
-  assert.match(strongest, /A\(29,10\) ≤ 5,634/);
+  assert.match(strongest, /A\(29,10\) ≤ 5,633/);
   assert.match(strongest, /A\(29,10\) = A\(28,9\) by the odd\/even parity identity/);
-  assert.match(strongest, /Partition by the values in 1 coordinate/);
+  assert.match(strongest, /first shortening step/);
   const link = strongest.match(/href="(#A-27-9\?[^"]+)"[^>]*>A\(27,9\)<\/a> ≤ 2,817/);
   assert(link);
   const parent = mount(link[1].replace(/&amp;/g, '&'));

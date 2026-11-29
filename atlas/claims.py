@@ -98,6 +98,10 @@ def existing_bounds(dataset):
     grassl = {(row['n'], row['d']): 1 << row['k'] for row in dataset.get('grassl', [])}
     for (n, d), lower in grassl.items():
         remember_lower(n, d, lower)
+    families = {}
+    for n, d, lower, *_ in dataset.get('lower_families', ()):
+        families[n, d] = max(families.get((n, d), 1), int(lower))
+        remember_lower(n, d, lower)
     products = {}
     for n, d, value, _, kind in dataset.get('products', []):
         lower = 1 << value if kind == 'tensor' else int(value)
@@ -146,6 +150,7 @@ def existing_bounds(dataset):
         grassl_lower = grassl.get((n, d))
         if grassl_lower is not None:
             lower = max(lower, grassl_lower)
+        lower = max(lower, families.get((n, d), 1))
         lower = max(lower, products.get((n, d), 1))
         lower = max(lower, constructions.get((n, d), 1))
         for row in groups.get((n, d), ()):

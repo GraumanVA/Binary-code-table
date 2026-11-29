@@ -4,9 +4,10 @@
   const math = root.AtlasMath || require('./math.js');
   const maxParameter = 512;
   const imports = { litsyn: true, brouwer: true, grassl: true, literature: true };
-  const factorSources = { L: 1, B: 2, G: 4, T: 8 };
+  const factorSources = { L: 1, B: 2, G: 4, T: 8, P: 16 };
   const constructionRules = { gilbert: 'Gilbert bound', puncturing: 'Puncturing', shortening: 'Shortening',
-    'direct-sum': 'Direct sum', plotkin: 'Plotkin (u, u + v) construction' };
+    padding: 'Zero padding', 'distance-weakening': 'Distance weakening', 'direct-sum': 'Direct sum',
+    plotkin: 'Plotkin (u, u + v) construction', 'rank-one': 'Rank-one tensor product', concatenation: 'Concatenated product' };
 
   function grasslEnabled(settings) {
     return settings.grassl ?? (settings.literature !== false);
@@ -45,7 +46,10 @@
         for (let length = 1; length <= maxParameter; length++) {
           const shorter = row[length - 1];
           if (!shorter) continue;
-          const upper = shorter.upper << 1n;
+          // The even-distance representative has length length + 1.
+          // At odd length, 2U words with U odd would force odd total weight.
+          const correction = length % 2 === 0 ? shorter.upper % 2n : 0n;
+          const upper = (shorter.upper << 1n) - correction;
           if (!row[length] || upper < row[length].upper) row[length] = { upper, parent: shorter.parent };
         }
         rows.push(row);
@@ -62,13 +66,39 @@
     const grassl = new Map((data.grassl || []).map(row => [`${row.n},${row.d}`, row]));
     const products = new Map();
     const constructions = new Map();
-    for (const [n, d, value, method, originN, originD, parents] of data.constructions || []) {
+    const constructionRows = (data.constructions || []).map(([n, d, value, method, originN, originD, parents, dependencies], id) => {
       const key = `${n},${d}`;
+      const candidate = { id, key, lower: BigInt(value), method, originN, originD, parents, dependencies };
       if (!constructions.has(key)) constructions.set(key, []);
-      constructions.get(key).push({ lower: BigInt(value), method, originN, originD, parents });
-    }
+      constructions.get(key).push(candidate);
+      return candidate;
+    });
     for (const candidates of constructions.values()) {
       candidates.sort((a, b) => a.lower > b.lower ? -1 : a.lower < b.lower ? 1 : 0);
+    }
+    const constructionSupport = new Map();
+
+    function hasConstructionSupport(candidate, settings, mask) {
+      if (!constructionSupport.has(mask)) {
+        constructionSupport.set(mask, { checked: new Uint8Array(constructionRows.length), base: new Map() });
+      }
+      const { checked, base } = constructionSupport.get(mask);
+      if (checked[candidate.id]) return checked[candidate.id] === 1;
+      const supported = (candidate.method !== 'gilbert' || settings.theorems)
+        && candidate.parents.every(([n, d, value], index) => {
+          const pair = math.oddPartner(n, d), key = `${pair.n},${pair.d}`;
+          const size = BigInt(value);
+          const parent = constructionRows[candidate.dependencies?.[index]];
+          if (parent && parent.id < candidate.id && parent.key === key && parent.lower >= size
+              && hasConstructionSupport(parent, settings, mask)) return true;
+          if (!base.has(key)) base.set(key, calculate(n, d, settings, false).L);
+          if (base.get(key) >= size) return true;
+          return constructions.get(key)?.some(alternative => alternative !== parent
+            && alternative.id < candidate.id && alternative.lower >= size
+            && hasConstructionSupport(alternative, settings, mask));
+        });
+      checked[candidate.id] = supported ? 1 : 2;
+      return supported;
     }
     const factorList = data.product_factors || [];
     function sourceMask(trace) {
@@ -96,6 +126,7 @@
     for (const rows of byDistance.values()) rows.sort((a, b) => a.n - b.n);
     const calculator = math.createCalculator();
     const literature = new Map();
+    const families = new Map();
     const literatureUppers = new Map();
     const paddingLengths = new Map(), paddingCache = new Map();
     function rememberLength(n, d) {
@@ -116,6 +147,15 @@
         const upper = BigInt(row.upper);
         if (!literatureUppers.has(key) || upper < literatureUppers.get(key)) literatureUppers.set(key, upper);
       }
+    }
+    const familyRules = { derksen: 'Derksen’s Bₕ-sequence construction', hadamard: 'Hadamard code',
+      'conference-matrix': 'Conference-matrix code' };
+    for (const [n, d, lower, method, witness] of data.lower_families || []) {
+      const key = `${n},${d}`;
+      if (!families.has(key)) families.set(key, []);
+      families.get(key).push({ source: 'F', lower: BigInt(lower), upper: null, method, witness,
+        originN: witness.length, originD: witness.distance, rule: familyRules[method] });
+      rememberLength(n, d);
     }
 
     const upperFromTheorems = createUpperClosure((n, d) => calculator.elementaryUpper(n, d));
@@ -140,9 +180,12 @@
       // Pad before puncturing when needed, or shorten after puncturing.
       const puncture = pair.d - parent.d;
       const difference = pair.n - puncture - parent.n;
+      const shorten = Math.max(difference, 0);
+      const parityShortening = shorten > 0 && upper < (parent.upper << BigInt(shorten));
       return { source: 'U', rule: 'Upper-bound propagation', n, d, lower: null, upper,
         parent: parent.n === 0 ? { n: 1, d: 2, upper: parent.upper, zeroLength: true } : parent,
-        puncture, shorten: Math.max(difference, 0), pad: Math.max(-difference, 0), parity: d % 2 ? null : pair };
+        puncture, shorten, pad: Math.max(-difference, 0), parity: d % 2 ? null : pair,
+        ...(parityShortening ? { parityShortening: true } : {}) };
     }
 
     function directCandidates(n, d, settings) {
@@ -164,7 +207,10 @@
         if (row) claims.push({ source: 'B', originN, originD,
           lower: BigInt(row.lower), upper: BigInt(row.upper), record: row, parity: d % 2 === 1 });
       }
-      if (settings.theorems) claims.push(calculator.elementaryBound(n, d));
+      if (settings.theorems) {
+        claims.push(calculator.elementaryBound(n, d));
+        for (const family of families.get(key) || []) claims.push({ ...family, n, d });
+      }
       if (grasslEnabled(settings)) {
         const witness = grassl.get(key);
         if (witness) {
@@ -186,10 +232,10 @@
 
     function paddingIndex(d) {
       if (paddingCache.has(d)) return paddingCache.get(d);
-      const index = { L: [], B: [], G: [], P: [] };
+      const index = { L: [], B: [], G: [], P: [], F: [] };
       const lengths = [...(paddingLengths.get(d) || [])].sort((a, b) => a - b);
       for (const n of lengths) {
-        for (const claim of directCandidates(n, d, imports)) {
+        for (const claim of [...directCandidates(n, d, imports), ...(families.get(`${n},${d}`) || [])]) {
           // An archive claim shortened to an earlier length is covered by the
           // original row or by shortening directly to the requested length.
           if (claim.lower == null || claim.implied) continue;
@@ -222,7 +268,7 @@
           }
         }
         const enabled = { L: settings.litsyn, B: settings.brouwer,
-          G: grasslEnabled(settings), P: settings.literature !== false, T: settings.theorems };
+          G: grasslEnabled(settings), P: settings.literature !== false, T: settings.theorems, F: settings.theorems };
         const padded = [];
         for (const [source, records] of Object.entries(index)) {
           if (!enabled[source]) continue;
@@ -253,11 +299,10 @@
             k: product.kind === 'tensor' ? product.value : undefined, trace: resolveTrace(product.trace) });
         }
         if (derived) {
+          const constructionMask = enabledFactors | (enabled.P ? factorSources.P : 0);
           for (const candidate of constructions.get(`${pair.n},${pair.d}`) || []) {
             if (L != null && candidate.lower <= L) break;
-            if (candidate.method === 'gilbert' && !settings.theorems) continue;
-            const supported = candidate.parents.every(([a, b, size]) => calculate(a, b, settings, false).L >= BigInt(size));
-            if (!supported) continue;
+            if (!hasConstructionSupport(candidate, settings, constructionMask)) continue;
             L = candidate.lower;
             cs.push({ source: 'D', n, d, upper: null, rule: constructionRules[candidate.method], ...candidate });
             break;

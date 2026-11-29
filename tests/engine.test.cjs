@@ -62,7 +62,7 @@ test('parity closure works with every combination of enabled sources', () => {
     }
   }
   const result = engine.calculate(32, 19);
-  assert.equal(result.U, 5n);
+  assert.equal(result.U, 4n);
   assert.deepEqual(result.cs.find(claim => claim.source === 'T').upperProof,
     { n: 33, d: 20, rule: 'Plotkin bound' });
 });
@@ -228,7 +228,9 @@ test('the final Grassl length pads forward and source filters stay independent',
   assert(claim);
   assert.equal(claim.upper, null);
   assert.equal(engine.calculate(258, 32, settings).L, result.L);
-  assert.equal(engine.calculate(257, 31, { ...settings, grassl: false, literature: true }).L, 2n);
+  const withoutGrassl = engine.calculate(257, 31, { ...settings, grassl: false, literature: true });
+  assert(withoutGrassl.L < result.L);
+  assert(!withoutGrassl.cs.some(item => item.source === 'G'));
 });
 
 test('literature lower bounds pad forward while upper bounds propagate by shortening', () => {
@@ -237,12 +239,28 @@ test('literature lower bounds pad forward while upper bounds propagate by shorte
   const settings = { literature: true, grassl: false };
   const result = engine.calculate(19, 4, settings);
   assert.equal(result.L, 6144n);
-  assert.equal(result.U, 13102n);
+  assert.equal(result.U, 13101n);
   const padded = result.cs.find(claim => claim.padding);
   assert.deepEqual(padded.padding, { fromN: 18, toN: 19, d: 4 });
   assert.equal(padded.upper, null);
   assert.equal(result.cs.find(claim => claim.source === 'U').shorten, 1);
+  assert.equal(result.cs.find(claim => claim.source === 'U').parityShortening, true);
   assert.equal(engine.calculate(19, 4, { ...settings, literature: false }).L, null);
+});
+
+test('the published constructions include matrix and Derksen witnesses and derived parents', () => {
+  const engine = createEngine(data);
+  const format = createFormatters(data);
+  assert.equal(engine.calculate(57, 31).L, 10n);
+  assert.equal(engine.calculate(58, 31).L, 12n);
+  assert.equal(engine.calculate(69, 35).L, 36n);
+  const hadamard = engine.calculate(67, 33);
+  assert.equal(hadamard.L, 136n);
+  assert.match(format.displayClaim(hadamard.cs.find(claim => claim.method === 'hadamard')), /Paley type 1 over GF\(67\)/);
+  const derksen = engine.calculate(160, 13).cs.find(claim => claim.method === 'derksen');
+  assert.equal(derksen.lower, 11639346923727235585915519909929073n);
+  assert.match(format.displayClaim(derksen), /syndrome class/);
+  assert.equal(engine.calculate(160, 13, { theorems: false }).cs.some(claim => claim.source === 'F'), false);
 });
 
 test('exact arithmetic retains Johnson, perfect-code and boundary results', () => {
@@ -258,6 +276,9 @@ test('exact arithmetic retains Johnson, perfect-code and boundary results', () =
     assert.equal(math.elementaryBound(n, d).upper, value);
   }
   assert.equal(createEngine(data).calculate(17, 3).U, 6551n);
+  assert.equal(math.elementaryUpper(28, 3), 8923611n);
+  assert.equal(math.elementaryUpper(33, 3), 252641280n);
+  assert.equal(math.elementaryUpper(36, 13), 15084n);
 });
 
 test('original products and shortening use exact representations', () => {

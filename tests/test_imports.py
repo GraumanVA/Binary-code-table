@@ -55,7 +55,7 @@ class ImportTests(unittest.TestCase):
 
     def test_parity_partners_share_the_tightest_available_upper_bound(self):
         for n, d in [(32, 19), (35, 21)]:
-            self.assertEqual(elementary_upper(n, d), 5)
+            self.assertEqual(elementary_upper(n, d), 4)
             self.assertEqual(elementary_upper(n, d), elementary_upper(n + 1, d + 1))
         self.assertEqual(elementary_upper(512, 1), 2**512)
         self.assertEqual(elementary_upper(1, 2), 1)

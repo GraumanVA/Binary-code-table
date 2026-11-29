@@ -126,7 +126,7 @@
       const upper = boundNumber(result.U, upperClaims, 'upper');
       const compact = lower !== esc(exactVal(result.L)) || upper !== esc(exactVal(result.U));
       const exact = compact ? exactIntegers([['Lower bound', result.L], ['Upper bound', result.U]]) : '';
-      const order = { D: 0, X: 1, U: 2, P: 3, G: 4, B: 5, L: 6, T: 7 };
+      const order = { D: 0, X: 1, F: 2, U: 3, P: 4, G: 5, B: 6, L: 7, T: 8 };
       const weaker = Bounds.claimsByStrength(result, false);
       const formatClaims = claims => claims.sort((a, b) => order[a.source] - order[b.source])
         .map(claim => displayClaim(claim, parameterHref)).join('');

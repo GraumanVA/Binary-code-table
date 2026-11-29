@@ -136,7 +136,9 @@ __STYLES__
 <li>
 <strong>Padding:</strong> Appending zero coordinates increases the length and preserves the size and minimum distance of a code.</li>
 <li>
-<strong>Upper-bound propagation:</strong> An upper bound can apply at other parameters by padding, puncturing, or partitioning codewords by fixed coordinates. Each improved entry shows the original bound and how it applies.</li>
+<strong>Upper-bound propagation:</strong> An upper bound can apply at other parameters by padding, puncturing, or partitioning codewords by fixed coordinates. Odd length and even distance can tighten the shortening bound when the parent bound is odd. Each improved entry shows the original bound and how it applies.</li>
+<li>
+<strong>Constructed families:</strong> Hadamard and conference matrices yield binary codes from their rows. Derksen’s construction combines constant-weight codes whose weights form one residue class.</li>
 <li>
 <strong>Tensor products:</strong> For binary linear factors, the lengths, dimensions, and guaranteed distances multiply. The search can combine intermediate products to use more than two factors.</li>
 <li>
@@ -144,7 +146,7 @@ __STYLES__
 <li>
 <strong>Parity:</strong> <span class="code-inline">A(n,2t−1) = A(n+1,2t)</span> relates odd and even distances. The table shows only odd distances by default to avoid duplication. Even-distance source bounds still contribute to their equivalent odd-distance entries.</li>
 <li>
-<strong>Merging:</strong> Take the largest lower bound and smallest upper bound. General bounds use Singleton, Hamming, Plotkin, and classical Johnson. Johnson uses a nested-floor constant-weight bound; even distances use the parity identity. Equivalent odd/even pairs share their strongest elementary upper bound. The smallest upper bound wins.</li>
+<strong>Merging:</strong> Take the largest lower bound and smallest upper bound. Upper bounds include Singleton, Hamming, even-rounded Plotkin, classical and improved Johnson, finite Elias–Bassalygo, and Haas at distance three. Equivalent odd/even pairs share their strongest bound.</li>
 </ul>
 </details>
 

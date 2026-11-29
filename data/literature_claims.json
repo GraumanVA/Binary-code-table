@@ -1,1 +1,202 @@
-[]
+[
+  {
+    "id": "PAPER-YU2024-54-10",
+    "n": 54,
+    "d": 10,
+    "lower": "2147483648",
+    "lower_references": ["yu-et-al2024"],
+    "lower_source_locator": "Table 1, v1: binary linear [54,31,10] code."
+  },
+  {
+    "id": "PAPER-YU2024-78-24",
+    "n": 78,
+    "d": 24,
+    "lower": "16777216",
+    "lower_references": ["yu-et-al2024"],
+    "lower_source_locator": "Table 1, dual of v2: binary linear [78,24,24] code."
+  },
+  {
+    "id": "PAPER-YU2024-81-12",
+    "n": 81,
+    "d": 12,
+    "lower": "281474976710656",
+    "lower_references": ["yu-et-al2024"],
+    "lower_source_locator": "Table 1, v3: binary linear [81,48,12] code."
+  },
+  {
+    "id": "PAPER-YU2024-81-10",
+    "n": 81,
+    "d": 10,
+    "lower": "18014398509481984",
+    "lower_references": ["yu-et-al2024"],
+    "lower_source_locator": "Table 1, v4: binary linear [81,54,10] code."
+  },
+  {
+    "id": "PAPER-YU2024-84-12",
+    "n": 84,
+    "d": 12,
+    "lower": "2251799813685248",
+    "lower_references": ["yu-et-al2024"],
+    "lower_source_locator": "Table 1, v5: binary linear [84,51,12] code."
+  },
+  {
+    "id": "PAPER-YU2024-90-25",
+    "n": 90,
+    "d": 25,
+    "lower": "67108864",
+    "lower_references": ["yu-et-al2024"],
+    "lower_source_locator": "Table 1, dual of v6: binary linear [90,26,25] code."
+  },
+  {
+    "id": "PAPER-YU2024-98-22",
+    "n": 98,
+    "d": 22,
+    "lower": "137438953472",
+    "lower_references": ["yu-et-al2024"],
+    "lower_source_locator": "Table 1, dual of v7: binary linear [98,37,22] code."
+  },
+  {
+    "id": "PAPER-YU2024-98-21",
+    "n": 98,
+    "d": 21,
+    "lower": "274877906944",
+    "lower_references": ["yu-et-al2024"],
+    "lower_source_locator": "Table 1, dual of v8: binary linear [98,38,21] code."
+  },
+  {
+    "id": "PAPER-YU2024-100-28",
+    "n": 100,
+    "d": 28,
+    "lower": "268435456",
+    "lower_references": ["yu-et-al2024"],
+    "lower_source_locator": "Table 1, dual of v9: binary linear [100,28,28] code."
+  },
+  {
+    "id": "PAPER-YU2024-100-24",
+    "n": 100,
+    "d": 24,
+    "lower": "68719476736",
+    "lower_references": ["yu-et-al2024"],
+    "lower_source_locator": "Table 1, dual of v10: binary linear [100,36,24] code."
+  },
+  {
+    "id": "PAPER-YU2024-105-32",
+    "n": 105,
+    "d": 32,
+    "lower": "134217728",
+    "lower_references": ["yu-et-al2024"],
+    "lower_source_locator": "Table 1, dual of v11: binary linear [105,27,32] code."
+  },
+  {
+    "id": "PAPER-YU2024-105-27",
+    "n": 105,
+    "d": 27,
+    "lower": "8589934592",
+    "lower_references": ["yu-et-al2024"],
+    "lower_source_locator": "Table 1, dual of v12: binary linear [105,33,27] code."
+  },
+  {
+    "id": "PAPER-YU2024-105-30",
+    "n": 105,
+    "d": 30,
+    "lower": "536870912",
+    "lower_references": ["yu-et-al2024"],
+    "lower_source_locator": "Table 1, dual of v13: binary linear [105,29,30] code."
+  },
+  {
+    "id": "PAPER-YU2024-105-28",
+    "n": 105,
+    "d": 28,
+    "lower": "4294967296",
+    "lower_references": ["yu-et-al2024"],
+    "lower_source_locator": "Table 1, dual of v14: binary linear [105,32,28] code."
+  },
+  {
+    "id": "PAPER-YU2024-108-42",
+    "n": 108,
+    "d": 42,
+    "lower": "65536",
+    "lower_references": ["yu-et-al2024"],
+    "lower_source_locator": "Section 5, SmallGroup(108,9): binary linear [108,16,42] code."
+  },
+  {
+    "id": "PAPER-YU2024-108-36",
+    "n": 108,
+    "d": 36,
+    "lower": "8388608",
+    "lower_references": ["yu-et-al2024"],
+    "lower_source_locator": "Theorem 5.2: binary linear [108,23,36] code."
+  },
+  {
+    "id": "PAPER-YU2024-108-32",
+    "n": 108,
+    "d": 32,
+    "lower": "536870912",
+    "lower_references": ["yu-et-al2024"],
+    "lower_source_locator": "Theorem 5.3: binary linear [108,29,32] code."
+  },
+  {
+    "id": "PAPER-YU2024-110-38",
+    "n": 110,
+    "d": 38,
+    "lower": "2097152",
+    "lower_references": ["yu-et-al2024"],
+    "lower_source_locator": "Table 1, dual of v15: binary linear [110,21,38] code."
+  },
+  {
+    "id": "PAPER-YU2024-120-34",
+    "n": 120,
+    "d": 34,
+    "lower": "2147483648",
+    "lower_references": ["yu-et-al2024"],
+    "lower_source_locator": "Section 5, SmallGroup(120,5): binary linear [120,31,34] code."
+  },
+  {
+    "id": "PAPER-SEDDAS2026-172-66",
+    "n": 172,
+    "d": 66,
+    "lower": "2097152",
+    "lower_references": ["seddas-et-al2026"],
+    "lower_source_locator": "Table 2 and Appendix A: binary linear [172,21,66] code."
+  },
+  {
+    "id": "PAPER-SEDDAS2026-173-68",
+    "n": 173,
+    "d": 68,
+    "lower": "1048576",
+    "lower_references": ["seddas-et-al2026"],
+    "lower_source_locator": "Table 2 and Appendix A: binary linear [173,20,68] code."
+  },
+  {
+    "id": "PAPER-SEDDAS2026-176-68",
+    "n": 176,
+    "d": 68,
+    "lower": "2097152",
+    "lower_references": ["seddas-et-al2026"],
+    "lower_source_locator": "Table 2 and Appendix A: binary linear [176,21,68] code."
+  },
+  {
+    "id": "PAPER-SEDDAS2026-181-70",
+    "n": 181,
+    "d": 70,
+    "lower": "2097152",
+    "lower_references": ["seddas-et-al2026"],
+    "lower_source_locator": "Table 2 and Appendix A: binary linear [181,21,70] code."
+  },
+  {
+    "id": "PAPER-SEDDAS2026-184-72",
+    "n": 184,
+    "d": 72,
+    "lower": "2097152",
+    "lower_references": ["seddas-et-al2026"],
+    "lower_source_locator": "Table 2 and Appendix A: binary linear [184,21,72] code."
+  },
+  {
+    "id": "PAPER-SEDDAS2026-189-72",
+    "n": 189,
+    "d": 72,
+    "lower": "4194304",
+    "lower_references": ["seddas-et-al2026"],
+    "lower_source_locator": "Table 2 and Appendix A: binary linear [189,22,72] code."
+  }
+]

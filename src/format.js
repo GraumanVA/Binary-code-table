@@ -21,6 +21,7 @@
     }
 
     function referenceIds(claim, side) {
+      if (claim.source === 'F' && side === 'lower') return claim.witness.references;
       if (claim.source === 'L') return claim.record.refs || [];
       if (claim.source === 'B') return data.bound_references[claim.record.id]?.[side] || [];
       if (claim.source === 'G' && side === 'lower') {
@@ -55,7 +56,7 @@
           labels.push(side === 'lower' ? elementaryLowerLabel(claim) : claim.rule);
         } else if (claim.source === 'X') {
           labels.push(productTitles[claim.kind || 'tensor']);
-        } else if (claim.source === 'D' || claim.source === 'U') {
+        } else if (claim.source === 'D' || claim.source === 'F' || claim.source === 'U') {
           labels.push(claim.rule);
         } else {
           for (const key of referenceIds(claim, side)) {
@@ -145,13 +146,36 @@
         : `${lower} ≤ A(${claim.originN},${claim.originD}) ≤ ${upper}`;
       const title = claim.upper == null ? elementaryLowerLabel(claim) : claim.rule;
       const note = claim.upper == null ? '' : `<div class="claim-note">${esc(claim.note)}</div>`;
-      const comparison = claim.upper == null ? '' : johnsonCalculation(claim);
+      const comparison = claim.upper == null ? '' : claim.upperRefinement
+        ? refinedUpperCalculation(claim) : johnsonCalculation(claim);
       return `<div class="claim">
         <div class="claim-title">${esc(title)}</div>
         <div class="claim-result">${result}</div>${approximationNote(result)}
         ${numberDetails(lower, upper, claim.lower, claim.upper)}
         ${note}${comparison}
       </div>`;
+    }
+
+    function refinedUpperCalculation(claim) {
+      const trace = claim.upperRefinement;
+      const { n, d } = claim.upperProof;
+      let formula, source;
+      if (trace.kind === 'plotkin') {
+        formula = trace.divisor ? `2 ⌊${d} / ${trace.divisor}⌋` : `2 × ${n}`;
+        source = ['https://publications.lib.chalmers.se/records/fulltext/14987/local_14987.pdf', 'Plotkin bound, Theorem 1'];
+      } else if (trace.kind === 'elias') {
+        formula = `Average over centers of the same parity as radius ${trace.radius} for an even-weight code. The ball volume in that parity class is ${exactVal(trace.ballVolume)}. Each ball contains at most ⌊${n * d} / ${trace.denominator}⌋ = ${trace.ballCap} codewords. The upper bound is ⌊2<sup>${n - 1}</sup> × ${trace.ballCap} / ${exactVal(trace.ballVolume)}⌋`;
+        source = ['https://web.mat.upc.edu/sebastia.xambo/CC/cc.pdf', 'Elias–Bassalygo bound, Proposition 1.68'];
+      } else if (trace.kind === 'improved-johnson') {
+        formula = `The nested-floor bounds give B = ${exactVal(trace.constantWeight)} for constant weight ${d + 1} and q = ${exactVal(trace.q)} for constant weight ${trace.e + 2}, both at length ${n + 1} and distance ${d + 1}. The ball volume V is ${exactVal(trace.volume)}, and the correction Δ is ${exactVal(trace.delta)}. Equation (3) gives ⌊2<sup>${n}</sup>q / (qV + Δ)⌋`;
+        source = ['https://ir.cwi.nl/pub/11831/11831D.pdf', 'Improved Johnson bound, equation (3)'];
+      } else if (trace.kind === 'haas') {
+        formula = `With k = ${trace.k}, c = ${exactVal(trace.c)} and s = ${exactVal(trace.s)}, Theorem 5 gives ⌊((2c − 1)k − s) × 2<sup>${trace.k - 1}</sup> / k⌋`;
+        source = ['https://www.combinatorics.org/ojs/index.php/eljc/article/download/v15i1r55/pdf/', 'Haas bound, Theorem 5'];
+      } else return '';
+      return `<details class="claim-note"><summary>Upper-bound calculation</summary>
+        <p>At A(${n},${d}), ${formula} = ${esc(exactVal(claim.upper))}.</p>
+        <p><a href="${source[0]}" target="_blank" rel="noopener noreferrer">${source[1]}</a></p></details>`;
     }
 
     function citations(claim) {
@@ -318,7 +342,33 @@
       </div>`;
     }
 
-    function standardConstruction(claim) {
+    function lowerFamily(claim) {
+      const { n, d, lower, originN, originD, method, witness, padding } = claim;
+      const size = boundNumber(lower, [claim]);
+      let explanation;
+      if (method === 'hadamard') {
+        const origin = witness.paley_type ? `Paley type ${witness.paley_type} over GF(${witness.field_order})` : 'The cited construction database';
+        explanation = `${origin} gives a Hadamard matrix of order ${witness.order}. Its rows and their negatives give ${exactVal(lower)} words at mutual distances ${originD} or ${originN}.`;
+      } else if (method === 'conference-matrix') {
+        explanation = `Paley’s construction over GF(${witness.field_order}) gives a symmetric conference matrix of order ${witness.order}. Use the rows of I + S and I − S, and the two constant words, where S is the normalized core. The resulting ${exactVal(lower)} binary words have minimum distance at least ${originD}.`;
+      } else {
+        const algebra = witness.variant === 'quotient' ? 'a quotient of a polynomial unit group' : 'a polynomial unit group';
+        explanation = `Over GF(${witness.field}), use ${algebra} of order ${exactVal(witness.group_order)}. In each weight w congruent to ${witness.residue} modulo ${originD}, a syndrome class gives at least ⌈C(${originN}, w) / ${exactVal(witness.group_order)}⌉ words. Summing these classes gives the bound because distinct weights differ by at least ${originD}.`;
+      }
+      const transferred = padding && originD !== padding.d
+        ? ' Transfer to the selected distance by the odd/even parity identity first.' : '';
+      const padded = padding ? `<div class="claim-note">${transferred} Append ${padding.toN - padding.fromN} zero coordinates to pass from A(${padding.fromN},${padding.d}) to A(${padding.toN},${padding.d}).</div>` : '';
+      const parity = !padding && (n !== originN || d !== originD)
+        ? `<div class="claim-note">Use A(${n},${d}) = A(${originN},${originD}) by the odd/even parity identity.</div>` : '';
+      const result = `A(${originN},${originD}) ≥ ${size}`;
+      return `<div class="claim">
+        <div class="claim-title">${esc(claim.rule)}</div><div class="claim-result">${result}</div>${approximationNote(result)}
+        ${numberDetails(size, exactVal(null), lower, null)}
+        <div class="claim-note">${esc(explanation)}</div>${parity}${padded}<div class="cite">${citations(claim)}</div>
+      </div>`;
+    }
+
+    function standardConstruction(claim, parameterHref) {
       const { n, d, originN, originD, method, parents } = claim;
       const lower = boundNumber(claim.lower, [claim]);
       const removed = parents[0]?.[0] - originN;
@@ -326,11 +376,17 @@
         gilbert: `Choose codewords greedily until Hamming balls of radius ${originD - 1} cover all binary words of length ${originN}. Divide the space size by the ball volume and round up.`,
         puncturing: `Delete ${removed} coordinate${removed === 1 ? '' : 's'} from every codeword. The code size is preserved and the distance decreases by at most ${removed}.`,
         shortening: `Fix ${removed} coordinate${removed === 1 ? '' : 's'} to the most frequent pattern, then delete them. At least one in 2<sup>${removed}</sup> codewords remains, rounded up, and the minimum distance is preserved.`,
+        padding: 'Append zero coordinates to each word. The code size and minimum distance are preserved.',
+        'distance-weakening': 'The same code meets the smaller minimum distance requirement.',
         'direct-sum': 'Join every pair of codewords. The lengths add, the sizes multiply, and the guaranteed distance is the smaller factor distance.',
-        plotkin: 'For every pair of codewords u and v, use (u, u ⊕ v). The sizes multiply and the guaranteed distance is the smaller of twice the first distance and the second distance.',
+        plotkin: parents[0]?.[0] === parents[1]?.[0]
+          ? 'For every pair of codewords u and v, use (u, u ⊕ v). The sizes multiply and the guaranteed distance is the smaller of twice the first distance and the second distance.'
+          : 'For every pair u, v, use (u, pad(u) ⊕ v), padding u with zeros to the length of v in the second block. The sizes multiply and the guaranteed distance is the smaller of twice the first distance and the second distance.',
+        'rank-one': 'Translate both factor codes to contain zero. Use the zero word and the outer products of pairs of nonzero words. The size is 1 + (M₁ − 1)(M₂ − 1), and the guaranteed distance is the product of the factor distances.',
+        concatenation: 'Encode each column of stacked outer codewords with a distinct inner codeword. The number of outer codewords stacked is ⌊log₂ M₂⌋, where M₂ is the inner code size. The guaranteed distance is the product of the factor distances.',
       };
       const inputs = parents.length ? `<ul>${parents.map(([length, distance, size]) =>
-        `<li><a href="#A-${length}-${distance}">A(${length},${distance})</a> ≥ ${boundNumber(BigInt(size))}</li>`).join('')}</ul>` : '';
+        `<li><a href="${esc(parameterHref ? parameterHref(length, distance) : `#A-${length}-${distance}`)}">A(${length},${distance})</a> ≥ ${boundNumber(BigInt(size))}</li>`).join('')}</ul>` : '';
       const parity = originN === n && originD === d ? ''
         : `<div class="claim-note">Apply the odd/even parity identity to transfer the bound from A(${originN},${originD}).</div>`;
       const source = method === 'gilbert'
@@ -360,7 +416,10 @@
       if (puncture) {
         steps.push(`Puncture ${coordinates(puncture)}. The code size is preserved and the minimum distance decreases by at most ${puncture}.`);
       }
-      if (shorten) {
+      if (claim.parityShortening) {
+        steps.push(`For the first shortening step, use the even-distance representative with odd length. Equality would force exactly ${esc(exactVal(parent.upper))} ones in every coordinate. This gives an odd total weight even though each word can be taken to have even weight. The first step gives 2 × ${esc(exactVal(parent.upper))} − 1.`);
+        if (shorten > 1) steps.push(`Multiply by 2<sup>${shorten - 1}</sup> for the remaining fixed coordinates.`);
+      } else if (shorten) {
         steps.push(`Partition by the values in ${coordinates(shorten)} and delete those coordinates within each class. Distances within each class stay the same, so multiply the parent bound by 2<sup>${shorten}</sup> to bound the whole code.`);
       }
       if (parent.zeroLength) {
@@ -378,7 +437,8 @@
 
     const displayClaim = (claim, parameterHref) => claim.source === 'T' ? theoremClaim(claim)
       : claim.source === 'X' ? productClaim(claim)
-      : claim.source === 'D' ? standardConstruction(claim)
+      : claim.source === 'D' ? standardConstruction(claim, parameterHref)
+      : claim.source === 'F' ? lowerFamily(claim)
       : claim.source === 'U' ? upperPropagation(claim, parameterHref) : importedClaim(claim);
     return { esc, comma, notation, exactVal, authorLabel, referenceIds,
       boundAttributions, powerForm, boundNumber, exactIntegers, displayClaim };

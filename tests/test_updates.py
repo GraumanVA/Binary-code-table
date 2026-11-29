@@ -22,7 +22,7 @@ class UpdateTests(unittest.TestCase):
     def bundle(self):
         return dict(format='a-nd-update', schema_version=1, base_version=self.dataset['metadata']['version'],
                     files={'data/citations.json': copy.deepcopy(self.dataset['citation_metadata']),
-                           'data/literature_claims.json': []})
+                           'data/literature_claims.json': copy.deepcopy(self.dataset['literature_claims'])})
 
     def patch_bundle(self, *, citations=None, claims=None):
         return dict(format='a-nd-update', schema_version=2, base_version='an-older-snapshot',
@@ -31,8 +31,8 @@ class UpdateTests(unittest.TestCase):
     def test_reviewed_reference_and_literature_updates_validate_together(self):
         bundle = self.bundle()
         bundle['files']['data/citations.json']['shek89']['citation'] = 'Corrected citation display.'
-        bundle['files']['data/literature_claims.json'] = [dict(
-            id='PAPER-TEST-17-3', n=17, d=3, lower='6144', references=['milshtein2026'], source_locator='Abstract')]
+        bundle['files']['data/literature_claims.json'].append(dict(
+            id='PAPER-TEST-17-3', n=17, d=3, lower='6144', references=['milshtein2026'], source_locator='Abstract'))
         self.assertEqual(validate_update_bundle(bundle), bundle['files'])
 
     def test_invalid_or_stale_bundles_fail_before_applying(self):
@@ -72,7 +72,8 @@ class UpdateTests(unittest.TestCase):
                 apply_update_file(filename)
             self.assertEqual(json.loads((folder / 'data/citations.json').read_text(encoding='utf-8')),
                              bundle['files']['data/citations.json'])
-            self.assertEqual(json.loads((folder / 'data/literature_claims.json').read_text(encoding='utf-8')), [])
+            self.assertEqual(json.loads((folder / 'data/literature_claims.json').read_text(encoding='utf-8')),
+                             self.dataset['literature_claims'])
             self.assertEqual(sorted(path.name for path in (folder / 'data').iterdir()), ['citations.json', 'literature_claims.json'])
             bundle['base_version'] = 'old'
             filename.write_text(json.dumps(bundle), encoding='utf-8')

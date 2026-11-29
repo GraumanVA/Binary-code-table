@@ -77,7 +77,7 @@ class HistoricalBoundsTests(unittest.TestCase):
         lookup = existing_bounds(dataset)
         self.assertEqual(lookup(17, 3), (6144, 6551))
         for n, d in [(32, 19), (33, 20), (35, 21), (36, 22)]:
-            self.assertEqual(lookup(n, d), (2, 5))
+            self.assertEqual(lookup(n, d), (2, 4))
 
     def test_johnson_formula_uses_an_exact_rational_denominator(self):
         self.assertEqual(hamming_upper(13, 5), 89)
