@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+title: 'A(n,d) Atlas: Bounds on Unrestricted Binary Codes'
+message: >-
+  If you use this resource in your research, please cite it
+  using the following metadata.
+type: software
+authors:
+  - given-names: Vladislav
+    family-names: Grauman
+    email: grauman80@gmail.com
+    orcid: 'https://orcid.org/0009-0001-9377-2987'
+repository-code: 'https://github.com/graumanva/Binary-code-table'
+url: 'https://graumanva.github.io/Binary-code-table/'
+abstract: >-
+  A computational database of lower and upper bounds on the
+  maximum cardinality A(n,d) of binary codes of length n and
+  minimum Hamming distance at least d. The database
+  integrates existing code tables, published results,
+  mathematical bounds and computational code constructions,
+  with entry-specific provenance and derivations.
+keywords:
+  - coding theory
+  - binary codes
+  - error-correcting codes
+  - nonlinear codes
+  - code bounds
+  - 'A(n,d)'
+  - Hamming distance
+  - combinatorics
+  - mathematical database
+license: CC-BY-4.0
