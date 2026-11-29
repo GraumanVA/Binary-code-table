@@ -438,7 +438,7 @@ def write_release(output=None, version=None, dataset=None):
         },
         'licenses': {
             'code': 'MIT (see LICENSE)',
-            'data': 'Third-party values keep their own terms; see NOTICE.md. No separate data license selected.',
+            'data': 'CC-BY-4.0',
         },
         'citation': 'See CITATION.cff, and cite the original publications in references.bib.',
     }

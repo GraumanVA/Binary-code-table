@@ -28,6 +28,8 @@ def prepare_payload(dataset=None):
             product_witnesses.append(witness)
         product_cells.append((n, d, index))
     payload['products'] = product_cells
+    # The raw archive bibliography is only needed to check citation fingerprints at build time.
+    payload.pop('bibliography', None)
     payload['product_witnesses'] = product_witnesses
     payload['metadata'] = dict(payload['metadata'])
     payload['metadata'].pop('version', None)
@@ -85,7 +87,7 @@ def render(dataset):
     bounds = {key: payload[key] for key in ['litsyn', 'brouwer', 'grassl', 'products', 'product_factors', 'product_witnesses', 'constructions',
                                            'literature_claims', 'lower_families', 'upper_certificates', 'johnson_refinements',
                                            'editorial_exclusions', 'code_types']}
-    references = {key: payload[key] for key in ['bibliography', 'citation_metadata', 'bound_references']}
+    references = {key: payload[key] for key in ['citation_metadata', 'bound_references']}
     filenames = {'bounds': f'bounds.{version}.json', 'references': f'references.{version}.json'}
     for key, contents in [('bounds', bounds), ('references', references)]:
         document = dict(contents, version=version)
