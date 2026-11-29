@@ -5,6 +5,7 @@ from pathlib import Path
 
 from .paths import BUILD_DIR, ROOT, SITE_DIR, WEB_SOURCE_DIR as SOURCE
 from .dataset import build_dataset
+from .static_pages import landing_extras, write_static_pages
 
 SCRIPTS = ['math.js', 'bounds.js', 'state.js', 'format.js', 'export.js', 'app.js', 'data.js', 'boot.js']
 WORKER_SCRIPTS = ['math.js', 'bounds.js', 'state.js', 'export.js', 'export-worker.js']
@@ -56,6 +57,9 @@ def render(dataset):
     html = html.replace('__SEED__', embedded_json(payload))
     html = html.replace('__WORKER__', '<script id="exportWorker" type="application/json">' + embedded_json(worker_source()) + '</script>')
     html = html.replace('__SCRIPTS__', '\n'.join(scripts))
+    # The offline edition has no static pages to link to.
+    for marker in ('__STATIC_HEAD__', '__STATIC_NOSCRIPT__', '__STATIC_LINKS__'):
+        html = html.replace(marker, '')
     if any(token in html for token in ['__STYLES__', '__SEED__', '__WORKER__', '__SCRIPTS__']):
         raise ValueError('Unresolved template marker')
     BUILD_DIR.mkdir(exist_ok=True)
@@ -67,6 +71,9 @@ def render(dataset):
     if any(path.is_symlink() for path in destination.rglob('*')):
         raise ValueError('Publication output must not contain symbolic links')
     emitted = set()
+    # Static pages for search engines, built from the same bounds as the data release.
+    site, cells = write_static_pages(dataset, destination, emitted)
+    static_head, static_links = landing_extras(site, cells)
     assets = destination / 'assets'
     public_data = destination / 'data'
     assets.mkdir(exist_ok=True)
@@ -103,6 +110,8 @@ def render(dataset):
     external = external.replace('<script id="seed" type="application/json">__SEED__</script>',
                                 '<script id="appConfig" type="application/json">' + embedded_json(config) + '</script>')
     external = external.replace('__WORKER__', '')
+    external = external.replace('__STATIC_HEAD__', static_head).replace('__STATIC_LINKS__', static_links)
+    external = external.replace('__STATIC_NOSCRIPT__', ' Plain <a href="./d/">tables by distance</a> work without it.')
     external = external.replace('__SCRIPTS__', '\n'.join(f'<script defer src="{url}"></script>' for url in script_urls))
     (destination / 'index.html').write_text(external, encoding='utf-8')
     emitted.add('index.html')

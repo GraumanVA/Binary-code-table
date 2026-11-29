@@ -52,6 +52,16 @@ class ReleaseValidationTests(unittest.TestCase):
             check_derivation('lower', 6, 3, 8, {'method': 'plotkin', 'parents': [{'cell': [5, 3], 'size': '5'}]}, bounds, {})
         self.assertIn(r'A \& B', bibtex('x', {'authors': ['A'], 'citation': 'A & B'}))
 
+    def test_static_pages_link_small_cells_and_keep_exact_values(self):
+        from atlas.static_pages import cell_path, number
+        self.assertEqual(cell_path(28, 11), 'A/28/11/')
+        self.assertEqual(cell_path(29, 12), 'A/28/11/')
+        self.assertEqual(cell_path(100, 21), 'd/21/#n100')
+        self.assertIn('1,234', number(1234))
+        long = str(2**100)
+        self.assertIn(f'value="{long}"', number(2**100))
+        self.assertIn('× 10<sup>30</sup>', number(2**100))
+
     def test_delsarte_certificate_checks_signs_and_rounds_exactly(self):
         self.assertEqual(load_certificates('[[5, 4, 3, [[1, 1]]]]'),
                          ((5, 4, '2', '3', ((1, '1'),)),))

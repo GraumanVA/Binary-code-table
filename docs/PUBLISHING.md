@@ -4,6 +4,21 @@ The [GitHub Pages workflow](../.github/workflows/pages.yml) builds and validates
 
 After deployment, check the table, a cell’s details, CSV export, and the editor at the URL reported by the workflow. The editor saves drafts in the contributor’s browser. A maintainer applies the exported bundle and commits the resulting data changes to publish them.
 
+## Search engines
+
+The interactive table computes its bounds in the browser, and links such as `#A-30-19` are not separate pages to search engines. The build therefore also writes a static layer into `dist/`:
+
+| Path | Contents |
+| --- | --- |
+| `d/` and `d/<d>/` | One plain table per odd distance d, listing every length n with both bounds, the status, and the methods. Each page also covers distance d + 1 through A(n,d) = A(n+1,d+1). |
+| `A/<n>/<d>/` | One page per cell with 3 ≤ d ≤ n ≤ 64 and odd d, with both derivations and their references. |
+| `downloads/bounds.csv` | The same file as in the data release. |
+| `sitemap.xml` | Every static page and the landing page. |
+
+The landing page gets a canonical URL and schema.org `Dataset` markup pointing to the CSV. Google Dataset Search reads that markup. Its creator and URL come from `CITATION.cff`. A `doi` field added there also appears in the markup. The pages are generated from the same bounds and derivations as the data release, so they always match it. The offline edition omits them.
+
+GitHub project sites are served under a subpath, so a `robots.txt` would be ignored there. After deploying, submit `https://graumanva.github.io/Binary-code-table/sitemap.xml` in Google Search Console (the site is already verified there) and in Bing Webmaster Tools. You can check the markup with Google's Rich Results Test.
+
 ## Other static hosts and offline use
 
 Run `python -m atlas build`, then publish the complete `dist/` directory. Asset and data URLs are relative, so the site works under a repository subdirectory. Keep all files from the same build together. The build removes stale files from `dist/`.

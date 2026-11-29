@@ -45,7 +45,7 @@ class ImportTests(unittest.TestCase):
         release = json.loads((ROOT / 'dist/release.json').read_text())
         self.assertEqual(release['version'], fresh['metadata']['version'])
         page = (ROOT / 'dist/index.html').read_text(encoding='utf-8')
-        self.assertIn('A(n,d) table', page)
+        self.assertIn('Binary Code Bounds Table for A(n,d)', page)
         self.assertNotIn('id="seed"', page)
         self.assertNotIn('N. Shekhunova', page)
         self.assertLess(len(page), 15000)

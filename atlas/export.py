@@ -326,14 +326,9 @@ def status(lower, upper):
     return 'exact' if lower == upper else 'interval'
 
 
-def write_release(output=None, version=None, dataset=None):
-    dataset = dataset or load_seed()
-    output = Path(output or BUILD_DIR / 'release' / 'data')
-    if output.exists():
-        shutil.rmtree(output)
-    (output / 'certificates').mkdir(parents=True)
-    version = version or date.today().strftime('%Y.%m.%d')
-
+def collect_cells(dataset):
+    """Return {(n, d): (lower, upper, lower_item, upper_item, lower_refs, upper_refs)} at odd d,
+    the reference metadata, and the set of reference keys used."""
     lower_of, upper_of = lower_resolver(dataset), upper_resolver(dataset)
     citations = {**METHOD_REFERENCES, **dataset['citation_metadata']}
     used = set()
@@ -350,11 +345,15 @@ def write_release(output=None, version=None, dataset=None):
     missing = sorted(key for key in used if key not in citations)
     if missing:
         raise ValueError(f'References without metadata: {", ".join(missing)}')
+    return cells, citations, used
 
-    def label(item):
-        return item.get('rule') or item.get('kind') or item['method']
 
-    with (output / 'bounds.csv').open('w', encoding='utf-8', newline='') as stream:
+def method_label(item):
+    return item.get('rule') or item.get('kind') or item['method']
+
+
+def write_bounds_csv(path, cells):
+    with path.open('w', encoding='utf-8', newline='') as stream:
         writer = csv.writer(stream, lineterminator='\n')
         writer.writerow(CSV_FIELDS)
         for n in range(1, MAX_PARAMETER + 1):
@@ -366,8 +365,21 @@ def write_release(output=None, version=None, dataset=None):
                 else:
                     lower, upper, li, ui, lr, ur = cells[pair]
                     row = [n, d, lower, upper, status(lower, upper), f'{pair[0]},{pair[1]}',
-                           label(li), label(ui), ' '.join(dict.fromkeys(lr)), ' '.join(dict.fromkeys(ur))]
+                           method_label(li), method_label(ui), ' '.join(dict.fromkeys(lr)), ' '.join(dict.fromkeys(ur))]
                 writer.writerow(row)
+
+
+def write_release(output=None, version=None, dataset=None):
+    dataset = dataset or load_seed()
+    output = Path(output or BUILD_DIR / 'release' / 'data')
+    if output.exists():
+        shutil.rmtree(output)
+    (output / 'certificates').mkdir(parents=True)
+    version = version or date.today().strftime('%Y.%m.%d')
+
+    cells, citations, used = collect_cells(dataset)
+
+    write_bounds_csv(output / 'bounds.csv', cells)
 
     with (output / 'provenance.json').open('w', encoding='utf-8') as stream:
         stream.write('{\n  "schema_version": %d,\n  "note": "Odd-distance representatives; A(n,2t) = A(n-1,2t-1). '
