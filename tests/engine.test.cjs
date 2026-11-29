@@ -7,6 +7,18 @@ const { createCalculator, oddPartner } = require('../src/math.js');
 const { createFormatters } = require('../src/format.js');
 const data = JSON.parse(fs.readFileSync(path.join(__dirname, '../build/coding_bounds_seed.json'), 'utf8'));
 
+test('a Delsarte certificate closes an interval and follows the theorem filter', () => {
+  const engine = createEngine(data);
+  const result = engine.calculate(29, 3);
+  assert.equal(result.L, 16777216n);
+  assert.equal(result.U, result.L);
+  assert.equal(engine.calculate(30, 4).U, result.U);
+  const claim = claimsByStrength(result).find(item => item.upperRefinement?.kind === 'delsarte');
+  assert.match(createFormatters(data).displayClaim(claim), /binary Krawtchouk polynomial/);
+  const filtered = engine.calculate(29, 3, { theorems: false });
+  assert(!filtered.cs.some(item => item.upperRefinement?.kind === 'delsarte'));
+});
+
 test('a mixed source claim keeps only its winning side and preserves other ties', () => {
   const shared = { source: 'P', originN: 17, originD: 3, lower: 6000n, upper: 6551n,
     record: { id: 'PAPER-TEST', lower_references: ['milshtein2026'], upper_references: ['tseng2023'] } };

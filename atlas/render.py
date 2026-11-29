@@ -83,7 +83,8 @@ def render(dataset):
     worker_url = publish_asset('export-worker.bundle.js', worker_source())
     version = payload['metadata']['version']
     bounds = {key: payload[key] for key in ['litsyn', 'brouwer', 'grassl', 'products', 'product_factors', 'product_witnesses', 'constructions',
-                                           'literature_claims', 'lower_families', 'editorial_exclusions', 'code_types']}
+                                           'literature_claims', 'lower_families', 'upper_certificates',
+                                           'editorial_exclusions', 'code_types']}
     references = {key: payload[key] for key in ['bibliography', 'citation_metadata', 'bound_references']}
     filenames = {'bounds': f'bounds.{version}.json', 'references': f'references.{version}.json'}
     for key, contents in [('bounds', bounds), ('references', references)]:

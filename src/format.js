@@ -145,7 +145,7 @@
         ? `A(${claim.originN},${claim.originD}) = ${upper}`
         : `${lower} ≤ A(${claim.originN},${claim.originD}) ≤ ${upper}`;
       const title = claim.upper == null ? elementaryLowerLabel(claim) : claim.rule;
-      const note = claim.upper == null ? '' : `<div class="claim-note">${esc(claim.note)}</div>`;
+      const note = claim.upper == null || !claim.note ? '' : `<div class="claim-note">${esc(claim.note)}</div>`;
       const comparison = claim.upper == null ? '' : claim.upperRefinement
         ? refinedUpperCalculation(claim) : johnsonCalculation(claim);
       return `<div class="claim">
@@ -172,6 +172,11 @@
       } else if (trace.kind === 'haas') {
         formula = `With k = ${trace.k}, c = ${exactVal(trace.c)} and s = ${exactVal(trace.s)}, Theorem 5 gives ⌊((2c − 1)k − s) × 2<sup>${trace.k - 1}</sup> / k⌋`;
         source = ['https://www.combinatorics.org/ojs/index.php/eljc/article/download/v15i1r55/pdf/', 'Haas bound, Theorem 5'];
+      } else if (trace.kind === 'delsarte') {
+        const terms = [[0, trace.constant], ...trace.terms].map(([j, c]) =>
+          `${esc(exactVal(c))} K<sub>${esc(j)}</sub>`).join(' + ');
+        formula = `Use an even-weight code and the binary Krawtchouk polynomial F = ${terms}. Its coefficients are nonnegative and F is nonpositive at every even distance from ${d} through ${n}. Delsarte’s bound gives ⌊F(0) / ${esc(exactVal(trace.constant))}⌋`;
+        source = ['https://research.dial.uclouvain.be/entities/publication/7c6fb939-72d8-4dbd-a505-005a43543186', 'Delsarte (1973)'];
       } else return '';
       return `<details class="claim-note"><summary>Upper-bound calculation</summary>
         <p>At A(${n},${d}), ${formula} = ${esc(exactVal(claim.upper))}.</p>

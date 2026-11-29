@@ -158,7 +158,17 @@
       rememberLength(n, d);
     }
 
-    const upperFromTheorems = createUpperClosure((n, d) => calculator.elementaryUpper(n, d));
+    const upperCertificates = new Map((data.upper_certificates || []).map(([n, d, upper, constant, terms]) => {
+      const pair = math.oddPartner(n, d);
+      const rule = 'Delsarte linear programming bound';
+      return [`${pair.n},${pair.d}`, { source: 'T', lower: null, upper: BigInt(upper), rule,
+        upperProof: { n, d, rule }, upperRefinement: { kind: 'delsarte', constant, terms } }];
+    }));
+    const upperFromTheorems = createUpperClosure((n, d) => {
+      const elementary = calculator.elementaryUpper(n, d);
+      const certified = upperCertificates.get(`${n},${d}`)?.upper;
+      return certified != null && certified < elementary ? certified : elementary;
+    });
     const upperFromBrouwer = createUpperClosure((n, d) => {
       const row = brouwer.get(`${n + 1},${d + 1}`);
       return row ? BigInt(row.upper) : null;
@@ -209,6 +219,12 @@
       }
       if (settings.theorems) {
         claims.push(calculator.elementaryBound(n, d));
+        const certificate = upperCertificates.get(key);
+        if (certificate) {
+          const proof = certificate.upperProof;
+          const note = n === proof.n && d === proof.d ? '' : `Use A(${n},${d}) = A(${proof.n},${proof.d}) by the odd/even parity identity.`;
+          claims.push({ ...certificate, originN: n, originD: d, note });
+        }
         for (const family of families.get(key) || []) claims.push({ ...family, n, d });
       }
       if (grasslEnabled(settings)) {

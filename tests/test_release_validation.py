@@ -3,6 +3,7 @@ from fractions import Fraction
 from math import floor
 
 from atlas.claims import existing_bounds
+from atlas.delsarte import load_certificates
 from atlas.math import elementary_upper, hamming_upper, johnson_trace, johnson_upper
 from atlas.validation import validate_dataset, validate_products
 
@@ -13,6 +14,12 @@ def release_fixture(**sources):
 
 
 class ReleaseValidationTests(unittest.TestCase):
+    def test_delsarte_certificate_checks_signs_and_rounds_exactly(self):
+        self.assertEqual(load_certificates('[[5, 4, 3, [[1, 1]]]]'),
+                         ((5, 4, '2', '3', ((1, '1'),)),))
+        with self.assertRaisesRegex(ValueError, 'positive at distance 4'):
+            load_certificates('[[5, 4, 4, [[1, 1]]]]')
+
     def test_product_evidence_checks_exact_size_and_parity_target(self):
         factors = [dict(n=3, k=2, d=2), dict(n=3, size='3', d=2)]
         trace = ['concatenation', 1, ['tensor', 0, 0]]
