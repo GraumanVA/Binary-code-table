@@ -3,7 +3,9 @@
 from pathlib import Path
 from math import prod
 
+from .algebraic_codes import X_BASE_LENGTH, X_FIRST_ROOTS, bch_chain, is_outer_field, outer_parameters
 from .claims import existing_bounds, odd_pair, upper_bound_closure
+from .family_codes import validate_family_codes
 from .math import hamming_volumes
 from .upper_bounds import MAX_PARAMETER
 
@@ -85,7 +87,8 @@ def validate_constructions(dataset):
             raise ValueError(f'Invalid {method} target A({n},{d})')
         size = int(value)
         dependencies = extra[0] if extra else (None,) * len(parents)
-        if len(extra) > 1 or not isinstance(dependencies, (list, tuple)) or len(dependencies) != len(parents):
+        valid_extra = len(extra) == 2 if method in ('nonbinary-concatenation', 'construction-x') else len(extra) <= 1
+        if not valid_extra or not isinstance(dependencies, (list, tuple)) or len(dependencies) != len(parents):
             raise ValueError(f'Invalid {method} dependencies at A({n},{d})')
         for (a, b, bound), dependency in zip(parents, dependencies):
             if not 1 <= b <= a <= MAX_PARAMETER or int(bound) < 2:
@@ -133,6 +136,31 @@ def validate_constructions(dataset):
             first, second = int(first), int(second)
             expected = (1 + (first - 1) * (second - 1) if method == 'rank-one'
                         else first ** (second.bit_length() - 1))
+        elif method == 'nonbinary-concatenation' and len(parents) == 1:
+            a, b, inner = parents[0]
+            alphabet, blocks, dimension, outer_d, family = extra[1]
+            q = int(alphabet)
+            if (q < 3 or not is_outer_field(q) or q > int(inner) or a * blocks != length
+                    or not 2 <= outer_d < blocks or b * outer_d != distance
+                    or dimension <= 1 or outer_parameters(q, blocks, outer_d) != (dimension, family)):
+                raise ValueError(f'Invalid nonbinary concatenation at A({n},{d})')
+            expected = q ** dimension
+        elif method == 'juxtaposition' and len(parents) == 2:
+            (a, b, first), (c, e, second) = parents
+            if a + c != length or b + e < distance:
+                raise ValueError(f'Invalid juxtaposition factors at A({n},{d})')
+            expected = min(int(first), int(second))
+        elif method == 'construction-x' and len(parents) == 1:
+            a, b, need = parents[0]
+            base, start, k1, d1, k2, d2 = extra[1]
+            if base not in (X_BASE_LENGTH, X_BASE_LENGTH + 1) or start not in X_FIRST_ROOTS:
+                raise ValueError(f'Invalid Construction X base at A({n},{d})')
+            chain = bch_chain(start, base > X_BASE_LENGTH)
+            if ((k1, d1) not in chain or (k2, d2) not in chain or chain.index((k2, d2)) <= chain.index((k1, d1))
+                    or not k1 > k2 or int(need) != 1 << (k1 - k2) or base + a != length
+                    or min(d2, d1 + b) < distance):
+                raise ValueError(f'Invalid Construction X at A({n},{d})')
+            expected = 1 << k1
         else:
             raise ValueError(f'Invalid construction at A({n},{d}): {method}')
         if size != expected or size <= filter_baseline(n, d, include_upper=False)[0]:
@@ -149,6 +177,7 @@ def validate_dataset(dataset):
     grassl = dataset.get('grassl', [])
     products = validate_products(dataset)
     constructions = validate_constructions(dataset)
+    validate_family_codes(dataset)
     literature = [row for row in dataset.get('literature_claims', []) if row.get('active') is not False]
     validate_source_rows(archive, 'Litsyn')
     validate_source_rows(brouwer, 'Brouwer')
@@ -191,6 +220,9 @@ def validate_dataset(dataset):
         f'Grassl source pairs: {len(grassl)}',
         f'Parameter pairs with product-code candidates: {len(products)}',
         f'Parameter pairs improved by standard constructions: {len(constructions)}',
+        f'Generated lower-bound witnesses: {len(dataset.get("lower_families", ()))}',
+        f'Verified Delsarte certificates: {len(dataset.get("upper_certificates", ()))}',
+        f'Improved Johnson refinements: {len(dataset.get("johnson_refinements", ()))}',
         f'Active literature updates: {len(literature)}',
         f'Parameter pairs with source records: {len(source_pairs)}',
         f'Parameter pairs checked, including derived bounds: {len(checked_pairs)}',

@@ -6,8 +6,10 @@ from .archives import parse_archive, parse_bibliography
 from .attribution import enrich_attribution
 from .claims import existing_bounds, validate_literature_claims, validate_literature_consistency
 from .constructions import find_constructions
-from .delsarte import load_certificates
+from .constant_weight import johnson_refinements
+from .delsarte import load_certificates, load_cw_certificates, low_degree_certificates
 from .derksen import derksen_bounds
+from .family_codes import new_lower_families
 from .grassl import add_attribution, load_source
 from .matrix_codes import MATRIX_REFERENCES, iter_matrix_bounds
 from .paths import BUILD_DIR, DATA_DIR, SOURCE_DATA_DIR
@@ -35,7 +37,15 @@ def build_dataset(*, citations=None, literature_claims=None, include_grassl=True
         dataset['citation_metadata'].setdefault(identifier, reference)
     records = literature_claims if literature_claims is not None else json.loads((DATA_DIR / 'literature_claims.json').read_text(encoding='utf-8'))
     dataset['literature_claims'] = validate_literature_claims(records, dataset['citation_metadata'])
-    dataset['upper_certificates'] = list(load_certificates((DATA_DIR / 'delsarte_certificates.json').read_text(encoding='utf-8')))
+    saved = load_certificates((DATA_DIR / 'delsarte_certificates.json').read_text(encoding='utf-8'))
+    certificates = {row[:2]: row for row in saved}
+    cw_saved = load_cw_certificates((DATA_DIR / 'delsarte_cw_certificates.json').read_text(encoding='utf-8'))
+    for row in (*low_degree_certificates(), *cw_saved):
+        previous = certificates.get(row[:2])
+        if previous is None or int(row[2]) < int(previous[2]):
+            certificates[row[:2]] = row
+    dataset['upper_certificates'] = [certificates[key] for key in sorted(certificates)]
+    dataset['johnson_refinements'] = johnson_refinements()
     validate_literature_consistency(dataset)
     if include_grassl:
         reference = dataset['metadata']['grassl']['reference_id']
@@ -55,6 +65,7 @@ def build_dataset(*, citations=None, literature_claims=None, include_grassl=True
         for n, d, value, witness in derksen_bounds()
         if value > imported_bounds(n, d, include_upper=False)[0]
     )
+    dataset['lower_families'].extend(new_lower_families(dataset))
     dataset['constructions'] = list(find_constructions(dataset))
     return dataset
 

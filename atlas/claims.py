@@ -64,7 +64,11 @@ def odd_pair(n, d):
 
 def upper_bound_closure(dataset):
     """Reuse a closure when only lower bounds or citation metadata changed."""
-    seeds = {odd_pair(n, d): int(upper) for n, d, upper, *_ in dataset.get('upper_certificates', ())}
+    seeds = {}
+    for n, d, upper, *_ in (*dataset.get('upper_certificates', ()), *dataset.get('johnson_refinements', ())):
+        pair = odd_pair(n, d)
+        upper = int(upper)
+        seeds[pair] = min(seeds.get(pair, upper), upper)
     for row in (*dataset['brouwer'], *dataset.get('literature_claims', ())):
         if row.get('active') is False or row.get('upper') is None:
             continue

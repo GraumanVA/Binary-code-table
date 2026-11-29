@@ -198,5 +198,85 @@
     "lower": "4194304",
     "lower_references": ["seddas-et-al2026"],
     "lower_source_locator": "Table 2 and Appendix A: binary linear [189,22,72] code."
+  },
+  {
+    "id": "PAPER-LM2007-64-3",
+    "n": 64,
+    "d": 3,
+    "lower": "227737995170545664",
+    "lower_references": [
+      "litsyn-mounits2007"
+    ],
+    "lower_source_locator": "Section 3, Table 1: 1657012 times 2^37 words."
+  },
+  {
+    "id": "PAPER-LM2007-66-3",
+    "n": 66,
+    "d": 3,
+    "lower": "910950881170554880",
+    "lower_references": [
+      "litsyn-mounits2007"
+    ],
+    "lower_source_locator": "Section 3, Table 1: 1657010 times 2^39 words."
+  },
+  {
+    "id": "PAPER-LM2007-128-3",
+    "n": 128,
+    "d": 3,
+    "lower": "2100512256385378857032855171746496512",
+    "lower_references": [
+      "litsyn-mounits2007"
+    ],
+    "lower_source_locator": "Section 3, Table 2: 1657012 times 2^100 words."
+  },
+  {
+    "id": "PAPER-LM2007-133-3",
+    "n": 133,
+    "d": 3,
+    "lower": "67216311074693708818369669706882744320",
+    "lower_references": [
+      "litsyn-mounits2007"
+    ],
+    "lower_source_locator": "Section 3, Table 2: 1657010 times 2^105 words."
+  },
+  {
+    "id": "PAPER-LM2007-256-3",
+    "n": 256,
+    "d": 3,
+    "lower": "400664668641232512863752091816965482624558293084464933136351376237416939520",
+    "lower_references": [
+      "litsyn-mounits2007"
+    ],
+    "lower_source_locator": "Section 3, Table 1: 1021273028302258920 times 2^188 words."
+  },
+  {
+    "id": "PAPER-LM2007-258-3",
+    "n": 258,
+    "d": 3,
+    "lower": "1602658674564930045177906631881181166662443749130193316443050060485633245184",
+    "lower_references": [
+      "litsyn-mounits2007"
+    ],
+    "lower_source_locator": "Section 3, Table 1: 1021273028302258916 times 2^190 words."
+  },
+  {
+    "id": "PAPER-LM2007-262-3",
+    "n": 262,
+    "d": 3,
+    "lower": "25642538793038880672629692227005452555912784600421761734269957412057855819776",
+    "lower_references": [
+      "litsyn-mounits2007"
+    ],
+    "lower_source_locator": "Section 3, Table 1: 1021273028302258914 times 2^194 words."
+  },
+  {
+    "id": "PAPER-LM2007-512-3",
+    "n": 512,
+    "d": 3,
+    "lower": "23196899532772659500898137753633421768112158336375375386607601333334772760695600645592983121992631018085120715359129920917323297585844426537302344335360",
+    "lower_references": [
+      "litsyn-mounits2007"
+    ],
+    "lower_source_locator": "Section 3, Table 2: 1021273028302258920 times 2^443 words."
   }
 ]

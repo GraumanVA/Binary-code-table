@@ -14,7 +14,7 @@
     return d % 2 ? { n, d } : { n: n - 1, d: d - 1 };
   }
 
-  function createCalculator() {
+  function createCalculator(johnsonRefinements = new Map()) {
     const johnsonCache = new Map();
     const pairCache = new Map();
     const volumeCache = new Map();
@@ -61,20 +61,26 @@
     }
 
     function improvedJohnson(n, d) {
-      // Mounits, Etzion and Litsyn (2007), equation (3), with the
-      // nested-floor constant-weight bounds for both auxiliary terms.
+      // Mounits, Etzion and Litsyn (2007), equation (3).
       const e = (d - 1) / 2, N = n + 1, D = d + 1;
-      let constantWeight = 1n;
-      for (let i = e + 1; i >= 0; i--) {
-        constantWeight = BigInt(N - i) * constantWeight / BigInt(D - i);
+      const auxiliaries = johnsonRefinements.get(`${n},${d}`);
+      let constantWeight, q;
+      if (auxiliaries) {
+        [constantWeight, q] = auxiliaries;
+      } else {
+        constantWeight = 1n;
+        for (let i = e + 1; i >= 0; i--) {
+          constantWeight = BigInt(N - i) * constantWeight / BigInt(D - i);
+        }
+        q = BigInt(Math.floor(N * Math.floor(n / (e + 1)) / (e + 2)));
       }
-      const q = BigInt(Math.floor(N * Math.floor(n / (e + 1)) / (e + 2)));
       const volume = hammingVolumes(n)[e];
       const delta = volumeBinomial(N, e + 2) - volumeBinomial(D, e + 2) * constantWeight;
       if (delta < 0n) throw new Error('Invalid improved Johnson correction');
       const upper = (1n << BigInt(n)) * q / (volume * q + delta);
       return { n, d, upper, rule: 'Improved Johnson bound',
-        upperRefinement: { kind: 'improved-johnson', e, constantWeight, q, volume, delta } };
+        upperRefinement: { kind: 'improved-johnson', e, constantWeight, q, volume, delta,
+          constantWeightRecursions: Boolean(auxiliaries) } };
     }
 
     function parityElias(n, d, current) {

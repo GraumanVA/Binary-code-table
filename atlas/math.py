@@ -58,14 +58,17 @@ def johnson_upper(n: int, d: int) -> int:
     return trace['upper']
 
 
-def improved_johnson_upper(n: int, d: int) -> int:
+def improved_johnson_upper(n: int, d: int, auxiliaries=None) -> int:
     """Equation (3) of Mounits, Etzion and Litsyn (2007), for odd d >= 3."""
     e = (d - 1) // 2
     length, distance = n + 1, d + 1
-    constant_weight = 1
-    for i in range(e + 1, -1, -1):
-        constant_weight = (length - i) * constant_weight // (distance - i)
-    q = length * (n // (e + 1)) // (e + 2)
+    if auxiliaries is None:
+        constant_weight = 1
+        for i in range(e + 1, -1, -1):
+            constant_weight = (length - i) * constant_weight // (distance - i)
+        q = length * (n // (e + 1)) // (e + 2)
+    else:
+        constant_weight, q = auxiliaries
     volume = hamming_volumes(n)[e]
     delta = comb(length, e + 2) - comb(distance, e + 2) * constant_weight
     assert delta >= 0

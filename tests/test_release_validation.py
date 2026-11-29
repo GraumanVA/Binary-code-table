@@ -20,6 +20,17 @@ class ReleaseValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'positive at distance 4'):
             load_certificates('[[5, 4, 4, [[1, 1]]]]')
 
+    def test_constant_weight_certificate_adds_capped_terms(self):
+        from atlas.constant_weight import constant_weight_upper
+        from atlas.delsarte import krawtchouk_rows, verify_cw_certificates
+        (n, d, upper, constant, terms, positive), = verify_cw_certificates([[12, 4, 2, [[1, 1]]]])
+        values = {x: 2 + krawtchouk_rows(12, 1)[1][x] for x in range(4, 13, 2)}
+        caps = constant_weight_upper(12, 4)
+        expected = (2 + 12 + sum(v * caps[x] for x, v in values.items() if v > 0)) // 2
+        self.assertEqual(int(upper), expected)
+        self.assertEqual([int(x) for x, *_ in positive], [x for x, v in values.items() if v > 0])
+        self.assertEqual(constant_weight_upper(24, 8)[8], 759)
+
     def test_product_evidence_checks_exact_size_and_parity_target(self):
         factors = [dict(n=3, k=2, d=2), dict(n=3, size='3', d=2)]
         trace = ['concatenation', 1, ['tensor', 0, 0]]

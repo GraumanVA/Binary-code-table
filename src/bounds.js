@@ -7,10 +7,17 @@
   const factorSources = { L: 1, B: 2, G: 4, T: 8, P: 16 };
   const constructionRules = { gilbert: 'Gilbert bound', puncturing: 'Puncturing', shortening: 'Shortening',
     padding: 'Zero padding', 'distance-weakening': 'Distance weakening', 'direct-sum': 'Direct sum',
-    plotkin: 'Plotkin (u, u + v) construction', 'rank-one': 'Rank-one tensor product', concatenation: 'Concatenated product' };
+    plotkin: 'Plotkin (u, u + v) construction', 'rank-one': 'Rank-one tensor product', concatenation: 'Concatenated product',
+    'nonbinary-concatenation': 'Concatenation with a nonbinary outer code', juxtaposition: 'Juxtaposition',
+    'construction-x': 'Construction X on nested BCH codes' };
 
   function grasslEnabled(settings) {
     return settings.grassl ?? (settings.literature !== false);
+  }
+
+  function familyEnabled(group, settings) {
+    return settings.theorems && (!group.includes('L') || settings.litsyn)
+      && (!group.includes('G') || grasslEnabled(settings));
   }
 
   function beforeLength(records, n) {
@@ -66,9 +73,9 @@
     const grassl = new Map((data.grassl || []).map(row => [`${row.n},${row.d}`, row]));
     const products = new Map();
     const constructions = new Map();
-    const constructionRows = (data.constructions || []).map(([n, d, value, method, originN, originD, parents, dependencies], id) => {
+    const constructionRows = (data.constructions || []).map(([n, d, value, method, originN, originD, parents, dependencies, outer], id) => {
       const key = `${n},${d}`;
-      const candidate = { id, key, lower: BigInt(value), method, originN, originD, parents, dependencies };
+      const candidate = { id, key, lower: BigInt(value), method, originN, originD, parents, dependencies, outer };
       if (!constructions.has(key)) constructions.set(key, []);
       constructions.get(key).push(candidate);
       return candidate;
@@ -124,7 +131,9 @@
       byDistance.get(row.d).push(row);
     }
     for (const rows of byDistance.values()) rows.sort((a, b) => a.n - b.n);
-    const calculator = math.createCalculator();
+    const johnsonRefinements = new Map((data.johnson_refinements || [])
+      .map(([n, d, , b, q]) => [`${n},${d}`, [BigInt(b), BigInt(q)]]));
+    const calculator = math.createCalculator(johnsonRefinements);
     const literature = new Map();
     const families = new Map();
     const literatureUppers = new Map();
@@ -149,20 +158,26 @@
       }
     }
     const familyRules = { derksen: 'Derksen’s Bₕ-sequence construction', hadamard: 'Hadamard code',
-      'conference-matrix': 'Conference-matrix code' };
+      'conference-matrix': 'Conference-matrix code', 'binary-bch': 'Binary BCH code',
+      kerdock: 'Kerdock code', 'delsarte-goethals': 'Delsarte–Goethals code',
+      'shared-message': 'Shared-message concatenation', 'generalized-concatenation': 'Generalized concatenation',
+      varshamov: 'Varshamov bound' };
     for (const [n, d, lower, method, witness] of data.lower_families || []) {
       const key = `${n},${d}`;
+      const sources = new Set(witness.factors?.map(factor => factor[3]));
+      const group = `F${sources.has('L') ? 'L' : ''}${sources.has('G') ? 'G' : ''}`;
       if (!families.has(key)) families.set(key, []);
-      families.get(key).push({ source: 'F', lower: BigInt(lower), upper: null, method, witness,
+      families.get(key).push({ source: 'F', group, lower: BigInt(lower), upper: null, method, witness,
         originN: witness.length, originD: witness.distance, rule: familyRules[method] });
       rememberLength(n, d);
     }
 
-    const upperCertificates = new Map((data.upper_certificates || []).map(([n, d, upper, constant, terms]) => {
+    const upperCertificates = new Map((data.upper_certificates || []).map(([n, d, upper, constant, terms, caps]) => {
       const pair = math.oddPartner(n, d);
-      const rule = 'Delsarte linear programming bound';
+      const rule = caps ? 'Delsarte linear programming bound with constant-weight constraints'
+        : 'Delsarte linear programming bound';
       return [`${pair.n},${pair.d}`, { source: 'T', lower: null, upper: BigInt(upper), rule,
-        upperProof: { n, d, rule }, upperRefinement: { kind: 'delsarte', constant, terms } }];
+        upperProof: { n, d, rule }, upperRefinement: { kind: 'delsarte', constant, terms, ...(caps ? { caps } : {}) } }];
     }));
     const upperFromTheorems = createUpperClosure((n, d) => {
       const elementary = calculator.elementaryUpper(n, d);
@@ -225,7 +240,9 @@
           const note = n === proof.n && d === proof.d ? '' : `Use A(${n},${d}) = A(${proof.n},${proof.d}) by the odd/even parity identity.`;
           claims.push({ ...certificate, originN: n, originD: d, note });
         }
-        for (const family of families.get(key) || []) claims.push({ ...family, n, d });
+        for (const family of families.get(key) || []) {
+          if (familyEnabled(family.group, settings)) claims.push({ ...family, n, d });
+        }
       }
       if (grasslEnabled(settings)) {
         const witness = grassl.get(key);
@@ -248,14 +265,14 @@
 
     function paddingIndex(d) {
       if (paddingCache.has(d)) return paddingCache.get(d);
-      const index = { L: [], B: [], G: [], P: [], F: [] };
+      const index = { L: [], B: [], G: [], P: [], F: [], FL: [], FG: [], FLG: [] };
       const lengths = [...(paddingLengths.get(d) || [])].sort((a, b) => a - b);
       for (const n of lengths) {
         for (const claim of [...directCandidates(n, d, imports), ...(families.get(`${n},${d}`) || [])]) {
           // An archive claim shortened to an earlier length is covered by the
           // original row or by shortening directly to the requested length.
           if (claim.lower == null || claim.implied) continue;
-          const records = index[claim.source], best = records.at(-1);
+          const records = index[claim.group || claim.source], best = records.at(-1);
           if (best?.lower > claim.lower) continue;
           if (best?.n === n && claim.lower === best.lower) best.claims.push(claim);
           else records.push({ n, lower: claim.lower, claims: [claim] });
@@ -284,10 +301,10 @@
           }
         }
         const enabled = { L: settings.litsyn, B: settings.brouwer,
-          G: grasslEnabled(settings), P: settings.literature !== false, T: settings.theorems, F: settings.theorems };
+          G: grasslEnabled(settings), P: settings.literature !== false, T: settings.theorems };
         const padded = [];
         for (const [source, records] of Object.entries(index)) {
-          if (!enabled[source]) continue;
+          if (!(source.startsWith('F') ? familyEnabled(source, settings) : enabled[source])) continue;
           const best = beforeLength(records, pair.n);
           if (best && (L == null || best.lower > L)) padded.push(best);
         }
@@ -296,7 +313,7 @@
           for (const { n: fromN, lower, claims } of padded) {
             if (lower !== L) continue;
             const padding = { fromN: fromN + d - pair.d, toN: n, d };
-            for (const claim of claims) cs.push({ ...claim, upper: null, padding });
+            for (const claim of claims) cs.push({ ...claim, n, d, upper: null, padding });
           }
         }
         const enabledFactors = (enabled.L ? factorSources.L : 0) | (enabled.B ? factorSources.B : 0)

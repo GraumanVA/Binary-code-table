@@ -9,6 +9,7 @@ import json
 import re
 from urllib.parse import parse_qs, urlsplit
 
+from .algebraic_codes import primitive_bch_codes
 from .claims import existing_bounds
 
 WITNESS_FIELDS = ('code_n', 'k', 'code_d')
@@ -194,22 +195,6 @@ def solomon_stiffler_applies(n, k, d):
     dimensions = [i + 1 for i in range(deficit.bit_length()) if deficit & (1 << i)]
     length = copies * ((1 << k) - 1) - sum((1 << dim) - 1 for dim in dimensions)
     return sum(dimensions) <= k * copies and length <= n
-
-
-def primitive_bch_codes():
-    """Yield length, dimension and guaranteed distance of primitive binary BCH codes."""
-    for m in range(3, MAX_LENGTH.bit_length()):
-        length = (1 << m) - 1
-        roots = set()
-        for exponent in range(1, length):
-            conjugate = exponent
-            while conjugate not in roots:
-                roots.add(conjugate)
-                conjugate = (2 * conjugate) % length
-            if exponent % 2 == 0:
-                dimension = length - len(roots)
-                yield length, dimension, exponent + 1
-                yield length + 1, dimension, exponent + 2  # Even parity extension.
 
 
 def bch_attribution(n, k, d, parent_codes):

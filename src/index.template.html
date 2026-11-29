@@ -132,7 +132,7 @@ __STYLES__
 <li>
 <strong>Missing lengths:</strong> Shorten from the next eligible archived length, rounding the resulting lower bound upward to an integer.</li>
 <li>
-<strong>Standard constructions:</strong> Puncturing, shortening, direct sums, and Plotkin’s <i>(u, u+v)</i> construction derive new codes from known lower bounds. Gilbert’s greedy bound supplies an additional lower bound from Hamming ball volumes.</li>
+<strong>Standard constructions:</strong> Puncturing, shortening, direct sums, juxtaposition, and Plotkin’s <i>(u, u+v)</i> construction derive new codes from known lower bounds. Construction X extends nested BCH codes of length 255 or 256 with tail codes from the table. Gilbert’s greedy bound and Varshamov’s bound for linear codes supply further lower bounds from Hamming ball volumes.</li>
 <li>
 <strong>Padding:</strong> Appending zero coordinates increases the length and preserves the size and minimum distance of a code.</li>
 <li>
@@ -146,7 +146,7 @@ __STYLES__
 <li>
 <strong>Parity:</strong> <span class="code-inline">A(n,2t−1) = A(n+1,2t)</span> relates odd and even distances. The table shows only odd distances by default to avoid duplication. Even-distance source bounds still contribute to their equivalent odd-distance entries.</li>
 <li>
-<strong>Merging:</strong> Take the largest lower bound and smallest upper bound. Upper bounds include Singleton, Hamming, even-rounded Plotkin, classical and improved Johnson, finite Elias–Bassalygo, Haas at distance three, and verified Delsarte linear programming certificates. Equivalent odd/even pairs share their strongest bound.</li>
+<strong>Merging:</strong> Take the largest lower bound and smallest upper bound. Upper bounds include Singleton, Hamming, even-rounded Plotkin, classical and improved Johnson, finite Elias–Bassalygo, Haas at distance three, and verified Delsarte linear programming certificates, some with constant-weight constraints on the distance distribution. Equivalent odd/even pairs share their strongest bound.</li>
 </ul>
 </details>
 

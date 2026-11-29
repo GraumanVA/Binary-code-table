@@ -19,6 +19,35 @@ test('a Delsarte certificate closes an interval and follows the theorem filter',
   assert(!filtered.cs.some(item => item.upperRefinement?.kind === 'delsarte'));
 });
 
+test('long-code constructions and refinements reach the public bounds engine', () => {
+  const engine = createEngine(data);
+  const format = createFormatters(data);
+  const kerdock = engine.calculate(256, 120);
+  assert(kerdock.L >= 65536n && kerdock.U <= 69632n);
+  const kerdockClaim = kerdock.cs.find(item => item.method === 'kerdock');
+  assert.match(format.displayClaim(kerdockClaim), /size 2\^16/);
+  assert(engine.calculate(511, 35).L >= 2n ** 367n);
+  assert(engine.calculate(496, 184).L >= 2n ** 45n);
+  assert(engine.calculate(320, 96).L >= 2n ** 46n);
+  assert(engine.calculate(277, 113).L >= 2n ** 21n);
+  assert(engine.calculate(512, 246).U <= 49607n);
+  const johnson = engine.calculate(36, 4);
+  assert(johnson.U <= 948239532n);
+  const johnsonClaim = johnson.cs.find(item => item.upperRefinement?.constantWeightRecursions);
+  assert.match(format.displayClaim(johnsonClaim), /Both Johnson shortening recursions/);
+});
+
+test('a shared-message witness respects its source filter even after padding', () => {
+  const engine = createEngine({ litsyn: [], brouwer: [], editorial_exclusions: [], lower_families: [
+    [5, 3, '4', 'shared-message', { length: 6, distance: 4, dimension: 2,
+      factors: [[3, 2, 2, 'G', false], [3, 2, 2, 'T', false]], references: [] }],
+  ] });
+  for (const n of [5, 6]) {
+    assert.equal(engine.calculate(n, 3, { theorems: true, grassl: true }).L, 4n);
+    assert.equal(engine.calculate(n, 3, { theorems: true, grassl: false }).L, 2n);
+  }
+});
+
 test('a mixed source claim keeps only its winning side and preserves other ties', () => {
   const shared = { source: 'P', originN: 17, originD: 3, lower: 6000n, upper: 6551n,
     record: { id: 'PAPER-TEST', lower_references: ['milshtein2026'], upper_references: ['tseng2023'] } };
@@ -106,8 +135,9 @@ test('upper propagation composes padding, puncturing and shortening and respects
 });
 
 test('an improving tensor product credits both factors and its parity derivation', () => {
-  const engine = createEngine({ ...data, constructions: [] });
-  const prior = createEngine({ ...data, constructions: [], products: [] });
+  const productData = { ...data, constructions: [], lower_families: [] };
+  const engine = createEngine(productData);
+  const prior = createEngine({ ...productData, products: [] });
   const result = engine.calculate(512, 64);
   assert.equal(result.L, 2n ** 139n);
   assert(result.L > prior.calculate(512, 64).L);
@@ -125,7 +155,7 @@ test('an improving tensor product credits both factors and its parity derivation
   const withoutGrassl = engine.calculate(512, 64, { litsyn: true, grassl: false, theorems: true });
   assert(withoutGrassl.cs.filter(item => item.source === 'X')
     .every(item => item.trace.flat(Infinity).every(factor => factor.source !== 'G')));
-  const tied = createEngine({ ...data, literature_claims: [{ n: 512, d: 64, lower: String(result.L) }] });
+  const tied = createEngine({ ...productData, literature_claims: [{ n: 512, d: 64, lower: String(result.L) }] });
   assert(!tied.calculate(512, 64).cs.some(item => item.source === 'X'));
 });
 
@@ -230,17 +260,18 @@ test('zero padding repairs the archive gap and keeps its source and parity deriv
 });
 
 test('the final Grassl length pads forward and source filters stay independent', () => {
+  // A(257,31) is now set by Construction X, so use a distance where padding the Grassl code still wins.
   const engine = createEngine(data);
   const settings = { grassl: true, literature: false, theorems: true };
-  const source = engine.calculate(256, 31, settings);
-  const result = engine.calculate(257, 31, settings);
+  const source = engine.calculate(256, 29, settings);
+  const result = engine.calculate(257, 29, settings);
   assert(source.L > 2n);
   assert(result.L >= source.L);
   const claim = result.cs.find(item => item.padding && item.source === 'G');
   assert(claim);
   assert.equal(claim.upper, null);
-  assert.equal(engine.calculate(258, 32, settings).L, result.L);
-  const withoutGrassl = engine.calculate(257, 31, { ...settings, grassl: false, literature: true });
+  assert.equal(engine.calculate(258, 30, settings).L, result.L);
+  const withoutGrassl = engine.calculate(257, 29, { ...settings, grassl: false, literature: true });
   assert(withoutGrassl.L < result.L);
   assert(!withoutGrassl.cs.some(item => item.source === 'G'));
 });
@@ -305,4 +336,33 @@ test('original products and shortening use exact representations', () => {
   const rounded = { source: 'L', record: { N: '83', k: 6 }, lower: 21n, steps: 8 };
   assert.equal(format.powerForm(21n, [rounded]), null);
   assert.equal(format.authorLabel('shek89'), 'Shekhunova, Bezzateev and Mironchikov (1989)');
+});
+
+test('juxtaposition, Construction X and Varshamov witnesses reach the engine', () => {
+  const engine = createEngine(data);
+  const format = createFormatters(data);
+  const plotkin = engine.calculate(56, 33);
+  assert.equal(plotkin.L, 6n);
+  assert.equal(plotkin.U, 6n);
+  const juxtaposition = plotkin.cs.find(item => item.method === 'juxtaposition');
+  assert.match(format.displayClaim(juxtaposition), /place their words side by side/);
+  const x = engine.calculate(276, 41);
+  assert(x.L >= 2n ** 130n);
+  const xClaim = x.cs.find(item => item.method === 'construction-x');
+  assert.match(format.displayClaim(xClaim), /cosets of C₂ in C₁/);
+  const varshamov = engine.calculate(300, 61);
+  assert(varshamov.L >= 2n ** 89n);
+  const vClaim = varshamov.cs.find(item => item.method === 'varshamov');
+  assert.match(format.displayClaim(vClaim), /parity-check matrix/);
+});
+
+test('constant-weight Delsarte certificates are shown with their caps', () => {
+  const engine = createEngine(data);
+  const format = createFormatters(data);
+  const cell = data.upper_certificates.find(row => row.length === 6);
+  assert(cell);
+  const result = engine.calculate(cell[0] - 1, cell[1] - 1);
+  const claim = result.cs.find(item => item.upperRefinement?.caps);
+  assert(claim);
+  assert.match(format.displayClaim(claim), /constant-weight code/);
 });

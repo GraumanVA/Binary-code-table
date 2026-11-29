@@ -1279,5 +1279,30 @@
     "citation": "Amal Seddas, Vladyslav Shashkov, Maryna Viazovska, and Emmanuel Abbe. Evolving Towards Better Codes: LLM-Guided Search for High-Distance Binary Linear Codes. arXiv:2609.37056, 29 September 2026.",
     "url": "https://arxiv.org/abs/2609.37056",
     "kind": "paper"
+  },
+  "zinoviev-cascade1976": {
+    "authors": [
+      "Zinoviev"
+    ],
+    "year": "1976",
+    "citation": "V. A. Zinoviev. Generalized Cascade Codes. Problems of Information Transmission 12(1) (1976), 2–9.",
+    "url": "https://www.mathnet.ru/eng/ppi/v12/i1/p5",
+    "kind": "paper"
+  },
+  "litsyn-mounits2007": {
+    "authors": [
+      "Litsyn",
+      "Mounits"
+    ],
+    "year": "2007",
+    "citation": "Simon Litsyn and Benjamin Mounits. Improved lower bounds on sizes of single-error correcting codes. Designs, Codes and Cryptography 42 (2007), 67–72.",
+    "url": "https://ir.cwi.nl/pub/11830/11830D.pdf",
+    "kind": "paper"
+  },
+  "vars57": {
+    "authors": ["Varshamov"],
+    "year": "1957",
+    "citation": "R. R. Varshamov. Estimate of the number of signals in error correcting codes. Doklady Akademii Nauk SSSR 117 (1957), 739–741.",
+    "kind": "paper"
   }
 }
