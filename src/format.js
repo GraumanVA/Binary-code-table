@@ -159,6 +159,31 @@
     function refinedUpperCalculation(claim) {
       const trace = claim.upperRefinement;
       const { n, d } = claim.upperProof;
+      if (trace.kind === 'strengthened-lp' || trace.kind === 'schrijver') {
+        const links = [];
+        let explanation;
+        if (trace.kind === 'schrijver') {
+          explanation = `An exact rational combination uses ${esc(trace.cuts)} rank-one tests of Schrijver's positive semidefinite blocks, together with linear distance and triple-count constraints. Its verified upper bound is ${esc(exactVal(claim.upper))}.`;
+          links.push(['https://homepages.cwi.nl/~lex/files/codes.pdf', 'Schrijver (2005), equations (19) and (20)']);
+          if (trace.mel) {
+            explanation += ' The certificate also uses the large-distance inequalities of Mounits, Etzion, and Litsyn.';
+            links.push(['https://etzion.net.technion.ac.il/files/2016/02/P59.pdf', 'Mounits, Etzion, and Litsyn (2002), Theorems 9 and 10']);
+          }
+        } else {
+          explanation = `A nonnegative combination of the distance-distribution inequalities gives 1 + floor(${esc(exactVal(trace.numerator))} / ${esc(exactVal(trace.denominator))}).`;
+          if (trace.mel.length) {
+            explanation += ' The certificate uses the large-distance inequalities of Mounits, Etzion, and Litsyn.';
+            links.push(['https://etzion.net.technion.ac.il/files/2016/02/P59.pdf', 'Mounits, Etzion, and Litsyn (2002), Theorems 9 and 10']);
+          }
+          if (trace.excluded.length) {
+            explanation += ` Best's parity inequalities then exclude code sizes ${trace.excluded.map(size => esc(exactVal(size))).join(', ')}.`;
+            links.push(['https://neilsloane.com/doc/Me54.pdf', 'Best et al. (1978), Theorems 5 and 8']);
+          }
+        }
+        const sources = links.map(([url, label]) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`).join(' · ');
+        return `<details class="claim-note"><summary>Upper-bound calculation</summary>
+          <p>At A(${n},${d}), ${explanation}</p><p>${sources}</p></details>`;
+      }
       let formula, source;
       if (trace.kind === 'plotkin') {
         formula = trace.divisor ? `2 ⌊${d} / ${trace.divisor}⌋` : `2 × ${n}`;

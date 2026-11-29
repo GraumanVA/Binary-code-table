@@ -1,5 +1,6 @@
 """Check the release dataset and all parameter pairs reached by its sources."""
 
+from collections import Counter
 from pathlib import Path
 from math import prod
 
@@ -212,6 +213,8 @@ def validate_dataset(dataset):
             shown_n, shown_d = (n, d) if n else (1, 2)
             raise ValueError(f'Conflicting bounds at A({shown_n},{shown_d}): {lower} > {upper}')
 
+    certificates = Counter(row[3]['kind'] if len(row) > 3 and isinstance(row[3], dict) else 'delsarte'
+                           for row in dataset.get('upper_certificates', ()))
     lines = [
         'A(n,d) Atlas | Release validation',
         f'Litsyn source rows: {len(archive)}',
@@ -221,7 +224,9 @@ def validate_dataset(dataset):
         f'Parameter pairs with product-code candidates: {len(products)}',
         f'Parameter pairs improved by standard constructions: {len(constructions)}',
         f'Generated lower-bound witnesses: {len(dataset.get("lower_families", ()))}',
-        f'Verified Delsarte certificates: {len(dataset.get("upper_certificates", ()))}',
+        f'Verified Delsarte certificates: {certificates["delsarte"]}',
+        f'Verified strengthened LP certificates: {certificates["strengthened-lp"]}',
+        f'Verified Schrijver certificates: {certificates["schrijver"]}',
         f'Improved Johnson refinements: {len(dataset.get("johnson_refinements", ()))}',
         f'Active literature updates: {len(literature)}',
         f'Parameter pairs with source records: {len(source_pairs)}',

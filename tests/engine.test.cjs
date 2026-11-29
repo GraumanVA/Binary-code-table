@@ -19,6 +19,23 @@ test('a Delsarte certificate closes an interval and follows the theorem filter',
   assert(!filtered.cs.some(item => item.upperRefinement?.kind === 'delsarte'));
 });
 
+test('strengthened LP and Schrijver certificates display with their sources', () => {
+  const engine = createEngine(data);
+  const format = createFormatters(data);
+  for (const [n, d, upper, kind, explanation] of [
+    [29, 6, 581825n, 'strengthened-lp', /exclude code sizes 581,827, 581,826/],
+    [30, 8, 103109n, 'strengthened-lp', /large-distance inequalities/],
+    [29, 14, 67n, 'schrijver', /rank-one tests of Schrijver/],
+  ]) {
+    const result = engine.calculate(n, d);
+    assert(result.U <= upper);
+    const source = claimsByStrength(result).find(claim => claim.upperRefinement?.kind === kind);
+    assert.match(format.displayClaim(source), explanation);
+    assert.equal(engine.calculate(n - 1, d - 1).U, result.U);
+    assert(!engine.calculate(n, d, { theorems: false }).cs.some(claim => claim.upperRefinement?.kind === kind));
+  }
+});
+
 test('long-code constructions and refinements reach the public bounds engine', () => {
   const engine = createEngine(data);
   const format = createFormatters(data);

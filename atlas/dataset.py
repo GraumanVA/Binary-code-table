@@ -9,11 +9,13 @@ from .constructions import find_constructions
 from .constant_weight import johnson_refinements
 from .delsarte import load_certificates, load_cw_certificates, low_degree_certificates
 from .derksen import derksen_bounds
+from .distance_lp import load_strengthened_certificates
 from .family_codes import new_lower_families
 from .grassl import add_attribution, load_source
 from .matrix_codes import MATRIX_REFERENCES, iter_matrix_bounds
 from .paths import BUILD_DIR, DATA_DIR, SOURCE_DATA_DIR
 from .products import find_products
+from .schrijver import load_schrijver_certificates
 
 
 DERKSEN_REFERENCE = {
@@ -40,7 +42,9 @@ def build_dataset(*, citations=None, literature_claims=None, include_grassl=True
     saved = load_certificates((DATA_DIR / 'delsarte_certificates.json').read_text(encoding='utf-8'))
     certificates = {row[:2]: row for row in saved}
     cw_saved = load_cw_certificates((DATA_DIR / 'delsarte_cw_certificates.json').read_text(encoding='utf-8'))
-    for row in (*low_degree_certificates(), *cw_saved):
+    strengthened = load_strengthened_certificates((DATA_DIR / 'strengthened_lp_certificates.json').read_text(encoding='utf-8'))
+    schrijver = load_schrijver_certificates((DATA_DIR / 'schrijver_certificates.json').read_text(encoding='utf-8'))
+    for row in (*low_degree_certificates(), *cw_saved, *strengthened, *schrijver):
         previous = certificates.get(row[:2])
         if previous is None or int(row[2]) < int(previous[2]):
             certificates[row[:2]] = row

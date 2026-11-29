@@ -174,10 +174,21 @@
 
     const upperCertificates = new Map((data.upper_certificates || []).map(([n, d, upper, constant, terms, caps]) => {
       const pair = math.oddPartner(n, d);
-      const rule = caps ? 'Delsarte linear programming bound with constant-weight constraints'
-        : 'Delsarte linear programming bound';
+      let rule = 'Delsarte linear programming bound';
+      const refinement = typeof constant === 'object'
+        ? constant : { kind: 'delsarte', constant, terms, ...(caps ? { caps } : {}) };
+      if (refinement.kind === 'schrijver') {
+        rule = 'Schrijver semidefinite bound';
+      } else if (refinement.kind === 'strengthened-lp') {
+        const methods = [];
+        if (refinement.excluded.length) methods.push('Best');
+        if (refinement.mel.length) methods.push('Mounits–Etzion–Litsyn');
+        rule = `Delsarte LP with ${methods.join(' and ')} inequalities`;
+      } else if (caps) {
+        rule += ' with constant-weight constraints';
+      }
       return [`${pair.n},${pair.d}`, { source: 'T', lower: null, upper: BigInt(upper), rule,
-        upperProof: { n, d, rule }, upperRefinement: { kind: 'delsarte', constant, terms, ...(caps ? { caps } : {}) } }];
+        upperProof: { n, d, rule }, upperRefinement: refinement }];
     }));
     const upperFromTheorems = createUpperClosure((n, d) => {
       const elementary = calculator.elementaryUpper(n, d);

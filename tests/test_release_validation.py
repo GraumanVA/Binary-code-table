@@ -4,7 +4,10 @@ from math import floor
 
 from atlas.claims import existing_bounds
 from atlas.delsarte import load_certificates
+from atlas.distance_lp import load_strengthened_certificates
 from atlas.math import elementary_upper, hamming_upper, johnson_trace, johnson_upper
+from atlas.paths import DATA_DIR
+from atlas.schrijver import load_schrijver_certificates, psd_constraint
 from atlas.validation import validate_dataset, validate_products
 
 
@@ -14,6 +17,28 @@ def release_fixture(**sources):
 
 
 class ReleaseValidationTests(unittest.TestCase):
+    def test_strengthened_lp_verifies_best_exclusions_and_mel_weights(self):
+        certificates = load_strengthened_certificates(
+            (DATA_DIR / 'strengthened_lp_certificates.json').read_text(encoding='utf-8'))
+        by_pair = {(n, d): (upper, proof) for n, d, upper, proof in certificates}
+        best, proof = by_pair[29, 6]
+        self.assertEqual(best, '581825')
+        self.assertEqual(proof['excluded'], ['581827', '581826'])
+        mel, proof = by_pair[30, 8]
+        self.assertEqual(mel, '103109')
+        self.assertIn(0, proof['mel'])
+
+    def test_schrijver_verifies_rank_one_tests_with_exact_coefficients(self):
+        certificates = load_schrijver_certificates(
+            (DATA_DIR / 'schrijver_certificates.json').read_text(encoding='utf-8'))
+        by_pair = {(n, d): (int(upper), proof) for n, d, upper, proof in certificates}
+        upper, proof = by_pair[29, 14]
+        self.assertLessEqual(upper, 67)
+        self.assertGreater(proof['cuts'], 0)
+        self.assertEqual(psd_constraint(29, 14, [0, 0, 0, 1, *([0] * 14)]), (1, {}))
+        with self.assertRaisesRegex(ValueError, 'Invalid Schrijver test vector'):
+            psd_constraint(29, 14, [0, 0, 0, 1])
+
     def test_delsarte_certificate_checks_signs_and_rounds_exactly(self):
         self.assertEqual(load_certificates('[[5, 4, 3, [[1, 1]]]]'),
                          ((5, 4, '2', '3', ((1, '1'),)),))
