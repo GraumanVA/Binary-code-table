@@ -87,8 +87,6 @@ def prepare_update(bundle, current):
         files = bundle.get('files')
         if not isinstance(files, dict) or set(files) != ALLOWED:
             raise ValueError('Update bundles may contain only citations and literature claims')
-        if bundle.get('base_version') != prepare_payload()['metadata']['version']:
-            raise ValueError('The update was made from another snapshot; review it against current data')
     else:
         files = merge_patch(bundle, current)
     citations = files[FILES['citations']]
@@ -99,6 +97,8 @@ def prepare_update(bundle, current):
         fingerprint = reference.get('source_sha256')
         if fingerprint and (not isinstance(proposed, dict) or proposed.get('source_sha256') != fingerprint):
             raise ValueError(f'Keep the original archive fingerprint for {key}')
+    if version == 1 and bundle.get('base_version') != prepare_payload()['metadata']['version']:
+        raise ValueError('The update was made from another snapshot; review it against current data')
     dataset = build_dataset(citations=citations, literature_claims=files[FILES['claims']])
     return files, dataset
 

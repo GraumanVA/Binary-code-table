@@ -12,8 +12,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ImportTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.dataset = build_dataset()
+
     def test_reimport_matches_claims_and_keeps_comments_out_of_citations(self):
-        data = build_dataset()
+        data = self.dataset
         saved = json.loads((ROOT / 'build/coding_bounds_seed.json').read_text(encoding='utf-8'))
         self.assertEqual(data['litsyn'], saved['litsyn'])
         self.assertEqual(data['brouwer'], saved['brouwer'])
@@ -36,10 +40,10 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(json.loads(encoded), value)
 
     def test_release_has_a_stable_snapshot_identifier_and_correct_entry_point(self):
-        first, second = prepare_payload(), prepare_payload()
-        self.assertEqual(first['metadata']['version'], second['metadata']['version'])
+        # Compare a freshly generated snapshot with the separate CLI build.
+        fresh = prepare_payload(self.dataset)
         release = json.loads((ROOT / 'dist/release.json').read_text())
-        self.assertEqual(release['version'], first['metadata']['version'])
+        self.assertEqual(release['version'], fresh['metadata']['version'])
         page = (ROOT / 'dist/index.html').read_text(encoding='utf-8')
         self.assertIn('A(n,d) table', page)
         self.assertNotIn('id="seed"', page)
